@@ -14,6 +14,7 @@ import { toast, openModal, closeModal, initTooltips } from './ui.js';
 import { registerServiceWorker, installAvailable, promptInstall, onInstallAvailable } from './pwa.js';
 import plugins from '../sync/index.js';
 import { icon, hydrateIcons } from './icons.js';
+import { mountSharedAppPicker } from './concatn8-apps.js';
 import { renderMapSwitcher, openManageMaps, openAnkiImport, downloadMap, downloadAllMaps } from './maps-ui.js';
 import { choose } from './ui.js';
 import { APP_VERSION, BUILD, CHANGELOG_URL, versionLabel } from './version.js';
@@ -160,10 +161,14 @@ function openMoreSheet() {
   openModal('hub-more-sheet');
 }
 
+// The concatn8 app picker (concatn8-apps.js, shared with the sister apps).
+let appPicker = null;
+
 function renderControls() {
   const slot = document.getElementById('nexus-hub-controls');
   if (!slot) return;
   slot.innerHTML = `
+    <span class="hub-apps" id="hub-apps"></span>
     <button type="button" class="tb-btn wide-only" id="hub-btn-data" data-tip-ja="同期・バックアップ・リセット" data-tip-en="Sync, backup & reset">${icon('data')}<span>${t('データ', 'Data')}</span></button>
     <div class="lang-switch wide-only" data-tip-ja="表示言語切替" data-tip-en="Switch Interface Language">
       <button type="button" data-set-lang="ja" class="${getLang() === 'ja' ? 'active' : ''}">日本語</button>
@@ -176,6 +181,8 @@ function renderControls() {
   slot.querySelector('#hub-btn-theme').addEventListener('click', toggleTheme);
   slot.querySelector('#hub-btn-more').addEventListener('click', openMoreSheet);
   slot.querySelectorAll('[data-set-lang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.setLang)));
+  appPicker?.destroy(); // the header is re-rendered on language changes
+  appPicker = mountSharedAppPicker(slot.querySelector('#hub-apps'), { current: 'kanji-nexus', lang: getLang });
 }
 
 // ---------------------------------------------------------------------------
