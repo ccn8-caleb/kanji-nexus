@@ -922,10 +922,13 @@ kbd,
     --tabbar-h: calc(58px + env(safe-area-inset-bottom, 0px));
   }
 
-  /* Navigation and global controls move to the tab bar and the ⋯ sheet. */
-  #nexus-hub-slot,
-  #nexus-hub-controls {
+  /* Navigation and global controls move to the tab bar and the ⋯ sheet; only the
+     concatn8 app picker stays in the header. */
+  #nexus-hub-slot {
     display: none;
+  }
+  #nexus-hub-controls > :not(.hub-apps) {
+    display: none !important; /* over .narrow-only's !important */
   }
   .hub-tabbar {
     display: flex;
