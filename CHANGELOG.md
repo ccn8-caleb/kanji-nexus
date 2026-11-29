@@ -7,6 +7,26 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
+## [0.6.7] — 2026-11-29 — concatn8 app picker
+
+### Added
+- **App picker,** the first link from Kanji Nexus to its sister apps.
+  Behind the concatn8 badge (C+8) in the header, a menu lists every concatn8 app
+  (Avalon, Reibun, Kanji Nexus, Shaberi) with its emblem and a one-line description,
+  marks the one you're in, and links to concatn8.com. It stays in the header on phones,
+  and works with the keyboard (arrow keys, Escape). The picker is loaded from
+  concatn8.com, so changes to it reach all four apps without releasing them; the
+  bundled copy (`site/js/core/concatn8-apps.js`) shows at once and covers being
+  offline, and the service worker keeps the last hosted copy for installed apps.
+
+## [0.6.6] — 2026-11-28 — New emblem
+
+### Changed
+- **New emblem,** part of a shared look across the concatn8 language tools: the map's
+  own kanji node (white circle, blue ring, 字 over its reading じ) with a gold anchor on
+  the ring. `icon.svg` is the detailed version (app icons); the new `favicon.svg` is a
+  simplified cut for the browser tab and the header badge. PNG icons regenerated.
+
 ## [0.6.5] — 2026-11-27 — Example sentences & map clean-up
 
 ### Added

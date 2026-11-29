@@ -62,8 +62,31 @@ async function networkFirst(request) {
   }
 }
 
+// The shared concatn8 app picker (js/core/concatn8-apps.js loads it from concatn8.com):
+// network first, every copy kept in a cache that isn't named after this app (so deploys
+// don't clear it). Offline, an installed app then shows the last hosted version it saw.
+const SHARED_PICKER = 'https://concatn8.com/shared/concatn8-apps.js';
+const SHARED_CACHE = 'concatn8-shared';
+
+async function sharedPicker(request) {
+  const cache = await caches.open(SHARED_CACHE);
+  try {
+    const response = await fetch(request);
+    if (response.ok) cache.put(SHARED_PICKER, response.clone());
+    return response;
+  } catch (err) {
+    const cached = await cache.match(SHARED_PICKER);
+    if (cached) return cached;
+    throw err;
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
+  if (request.method === 'GET' && request.url.split('?')[0] === SHARED_PICKER) {
+    event.respondWith(sharedPicker(request));
+    return;
+  }
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   event.respondWith(networkFirst(request));
 });
