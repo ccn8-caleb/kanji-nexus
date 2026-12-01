@@ -1,7 +1,7 @@
 // Example sentences on words: { ja, reading?, en? } (Japanese, kana reading, translation).
 // Shared by the schema, the inspector, the drill, the Anki import and the clean-up tool.
 
-import { escapeHtml, extractKanji, labelOf } from './util.js';
+import { escapeHtml, extractKanji, labelOf } from '../c8/web-core/util.js';
 
 const MAX_EXAMPLES = 8; // per word
 

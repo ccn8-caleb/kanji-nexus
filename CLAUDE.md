@@ -3,8 +3,13 @@
 Static, no-build PWA (vanilla ES modules in `site/`). It's the original of the
 concatn8 Japanese apps: Reibun, Avalon and Shaberi copied `site/js/core/`,
 `site/css/base.css`, `site/sw.js` and `tools/stamp-deploy.sh` from here. When changing
-shared pieces (hub, prefs, ui, icons, kana, ime, dict, sw.js, stamp-deploy.sh), check
-whether the same change belongs in those apps too.
+shared pieces (hub, kana, ime, dict, sw.js, stamp-deploy.sh), check whether the same
+change belongs in those apps too.
+
+`site/js/c8/` is a copy of a ccn8-caleb/concatn8-modules release (web-core: util, pwa,
+prefs, ui, icons). **Never edit it here**: change the module there, release it, and copy
+it in with that repository's `tools/vendor.sh site/js/c8`; CI fails on an edited copy
+(`tools/check-copy.sh`). `site/js/c8/config.js` is Kanji Nexus's own settings for them.
 
 Also follow the AI build rules in the private repository `ccn8-caleb/org-philosophy`
 (`ai-build-rules.md`); its `docs/project-conventions.md` holds the branch, version and

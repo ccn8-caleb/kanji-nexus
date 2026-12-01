@@ -7,7 +7,7 @@
 // "Share file": hands a backup .json to the OS share sheet (AirDrop, Files, Drive…)
 // where the browser supports sharing files.
 
-import { choose } from '../core/ui.js';
+import { choose } from '../c8/web-core/ui.js';
 
 const PREFIX = '#import=';
 const SOFT_LIMIT = 60_000; // characters; longer links get truncated by some apps

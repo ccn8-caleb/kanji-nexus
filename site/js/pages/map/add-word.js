@@ -9,13 +9,13 @@
 // spelling has several entries (生物: せいぶつ / なまもの) the one matching the IME
 // reading is picked, and chips let you switch.
 
-import { icon } from '../../core/icons.js';
+import { icon } from '../../c8/web-core/icons.js';
 import { GRAMMAR_TAGS } from '../../core/constants.js';
-import { escapeHtml, extractKanji, labelOf, debounce } from '../../core/util.js';
+import { escapeHtml, extractKanji, labelOf, debounce } from '../../c8/web-core/util.js';
 import { kanjiId, wordId } from '../../core/graph.js';
 import * as ops from '../../core/ops.js';
-import { t, tr } from '../../core/prefs.js';
-import { openModal, onModalClose, bindImeField } from '../../core/ui.js';
+import { t, tr } from '../../c8/web-core/prefs.js';
+import { openModal, onModalClose, bindImeField } from '../../c8/web-core/ui.js';
 import { trackImeReading } from '../../core/ime.js';
 import { attachKanaInput } from '../../core/kana.js';
 import { lookup, pickEntry, meaningText, tagsFor, DICT_CREDIT } from '../../core/dict.js';

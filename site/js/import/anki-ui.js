@@ -8,10 +8,10 @@
 // Everything happens on this device; the file is never uploaded anywhere.
 
 import { store } from '../core/store.js';
-import { t } from '../core/prefs.js';
-import { escapeHtml, extractKanji } from '../core/util.js';
-import { icon } from '../core/icons.js';
-import { toast, openModal, closeModal } from '../core/ui.js';
+import { t } from '../c8/web-core/prefs.js';
+import { escapeHtml, extractKanji } from '../c8/web-core/util.js';
+import { icon } from '../c8/web-core/icons.js';
+import { toast, openModal, closeModal } from '../c8/web-core/ui.js';
 import { BUILD } from '../core/version.js';
 import { emptyDoc } from '../core/schema.js';
 import { loadSrs, saveSrs, moreAdvanced } from '../core/srs.js';

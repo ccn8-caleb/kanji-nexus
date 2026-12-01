@@ -4,7 +4,7 @@
 // Node ids: "k:<char>" for kanji, "w:<key>" for words.
 
 import { DEFAULT_COLORS, LINK_TYPES } from './constants.js';
-import { extractKanji, labelOf } from './util.js';
+import { extractKanji, labelOf } from '../c8/web-core/util.js';
 
 export const kanjiId = (ch) => `k:${ch}`;
 export const wordId = (key) => `w:${key}`;

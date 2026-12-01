@@ -2,11 +2,11 @@
 // keyboard shortcuts, phone controls, startup.
 
 import { GRAMMAR_TAGS, LINK_TYPES } from '../../core/constants.js';
-import { escapeHtml, fold, joinReadings, debounce } from '../../core/util.js';
+import { escapeHtml, fold, joinReadings, debounce } from '../../c8/web-core/util.js';
 import * as ops from '../../core/ops.js';
-import { t, tr, onPrefsChange, applyStaticText } from '../../core/prefs.js';
-import { toast, openModal, closeModal, bindImeField, isTyping, anyModalOpen, isCompact, isTouch, toggleMenu, openMenu, closeMenu } from '../../core/ui.js';
-import { icon } from '../../core/icons.js';
+import { t, tr, onPrefsChange, applyStaticText } from '../../c8/web-core/prefs.js';
+import { toast, openModal, closeModal, bindImeField, isTyping, anyModalOpen, isCompact, isTouch, toggleMenu, openMenu, closeMenu } from '../../c8/web-core/ui.js';
+import { icon } from '../../c8/web-core/icons.js';
 import { initPage, registerDataAction } from '../../core/hub.js';
 import { initAddWord } from './add-word.js';
 import { initAddKanji } from './add-kanji.js';
