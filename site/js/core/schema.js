@@ -14,7 +14,7 @@
 // The text format (one record per line, sorted) is mirrored by tools/ (Go). Keep them in sync.
 
 import { SCHEMA_VERSION, LINK_TYPES, TAG_IDS, DEFAULT_COLORS } from './constants.js';
-import { splitReadings } from './util.js';
+import { splitReadings } from '../c8/web-core/util.js';
 import { normalizeExamples } from './examples.js';
 
 const str = (v) => (v == null ? '' : String(v));

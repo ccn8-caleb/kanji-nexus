@@ -190,13 +190,15 @@ site/
     maps-ui.js     map switcher, Manage maps dialog, downloads
     examples.js    example sentences: normalise, highlight, attach to the words a sentence contains
     srs.js         SM-2 scheduling and progress storage
-    prefs.js       language + theme (shared across pages and tabs)
-    ui.js          toast/snackbar, modals & bottom sheets, popover/context menus, layout modes, tooltips
-    icons.js       the app's icon set (Lucide, ISC) as inline SVG
     kana.js        reading fields: romaji → kana, hiragana/katakana, double space → ・
     ime.js         reading capture from IME composition, Enter-to-next-field
-    pwa.js         service-worker registration, install prompt
     hub.js         page shell: nav, header controls, Data panel, deep links
+  js/c8/           shared concatn8 modules, copied from a ccn8-caleb/concatn8-modules
+                   release; never edit them here (CI checks, tools/check-copy.sh)
+    web-core/      prefs.js (language + theme), ui.js (toasts, modals, sheets, menus,
+                   tooltips), icons.js (Lucide, ISC), pwa.js (service worker, install), util.js
+    config.js      Kanji Nexus's settings for them: storage prefix, default language,
+                   theme colours, service worker
   js/pages/        stats.js, drill.js, map/{main,canvas,inspector,layout}.js
   js/sync/         transfer/sync plugins (see below); config.js holds the Google client ID
   js/cleanup/      Clean up this map: scan.js (pure: find issues, apply fixes), ui.js (dialog)

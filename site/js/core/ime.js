@@ -9,7 +9,7 @@
 // longer matches what was recorded (deleting, pasting, moving the caret), capture
 // stops until the field is cleared, so it never invents a reading.
 
-import { toHiragana } from './util.js';
+import { toHiragana } from '../c8/web-core/util.js';
 
 const KANA = /^[ぁ-ゖゝゞァ-ヺーヽヾ]+$/;
 const isKana = (s) => KANA.test(s);

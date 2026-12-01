@@ -3,11 +3,11 @@
 // On'yomi formats to katakana, kun'yomi to hiragana (romaji works too), and a
 // double space inserts "・" between readings.
 
-import { escapeHtml, splitReadings } from '../../core/util.js';
+import { escapeHtml, splitReadings } from '../../c8/web-core/util.js';
 import { kanjiId } from '../../core/graph.js';
 import * as ops from '../../core/ops.js';
-import { t } from '../../core/prefs.js';
-import { openModal, onModalClose } from '../../core/ui.js';
+import { t } from '../../c8/web-core/prefs.js';
+import { openModal, onModalClose } from '../../c8/web-core/ui.js';
 import { attachKanaInput } from '../../core/kana.js';
 import { settle, findFreeSpot, setPos } from './layout.js';
 

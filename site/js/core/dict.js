@@ -9,7 +9,7 @@
 // Entry: { r: [readings], c?: 1 (common), s: [{ p: [parts of speech], g: "glosses" }], uk?: 1 }
 
 import { BUILD } from './version.js';
-import { toHiragana } from './util.js';
+import { toHiragana } from '../c8/web-core/util.js';
 
 export const DICT_CREDIT = { name: 'JMdict', url: 'https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project' };
 
