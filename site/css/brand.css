@@ -1,0 +1,10 @@
+/* Kanji Nexus's colours in the concatn8 family theme (js/c8/theme, see its tokens.css).
+   --brand is the accent; --brand-emblem is the app picker emblem's gradient, drawn as
+   a thin stripe under the header. Everything else is shared with the other apps. */
+:root {
+  --brand: #2563eb;
+  --brand-emblem: linear-gradient(90deg, #3b82f6, #1e40af);
+}
+[data-theme="dark"] {
+  --brand: #3b82f6;
+}

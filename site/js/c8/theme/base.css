@@ -1,67 +1,7 @@
-/* Shared theme and components for every Kanji Nexus page.
-   Page-specific styles live in css/<page>.css. */
-
-/* Latin letters, digits and punctuation always come from Inter (bundled, OFL; see
-   fonts/inter-LICENSE.txt) so English and numbers look the same on every device.
-   Japanese comes from the platform's best Japanese font. */
-@font-face {
-  font-family: 'Nexus Latin';
-  src: url('../fonts/inter-latin.woff2') format('woff2');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2010-2027, U+2030-203A,
-    U+2044, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+2248, U+2260, U+2264-2265;
-}
-
-:root {
-  --bg-page: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-elevated: #f1f5f9;
-  --node-bg: #ffffff;
-  --grid-dot: #cbd5e1;
-  --text-main: #0f172a;
-  --text-muted: #64748b;
-  --border-color: #e2e8f0;
-  --accent-primary: #2563eb;
-  --accent-secondary: #10b981;
-  --accent-purple: #8b5cf6;
-  --accent-amber: #f59e0b;
-  --danger: #ef4444;
-  --edge-solid: #94a3b8;
-  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
-  --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.12);
-  --shadow-lg: 0 14px 34px rgba(15, 23, 42, 0.18);
-  --header-h: 54px;
-  /* Header height including the notch / status-bar inset on phones. */
-  --header-total: calc(var(--header-h) + env(safe-area-inset-top, 0px));
-  /* Bottom tab bar height (0 on desktop, set in the phone media query). */
-  --tabbar-h: 0px;
-  --kb-offset: 0px;
-  --font: 'Nexus Latin', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic UI',
-    'Yu Gothic', Meiryo, system-ui, sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
-}
-
-[data-theme="dark"] {
-  --bg-page: #0b1120;
-  --bg-surface: #0f172a;
-  --bg-elevated: #1e293b;
-  --node-bg: #1e293b;
-  --grid-dot: #1e293b;
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --border-color: #334155;
-  --accent-primary: #3b82f6;
-  --accent-secondary: #10b981;
-  --accent-purple: #a78bfa;
-  --accent-amber: #fbbf24;
-  --danger: #f87171;
-  --edge-solid: #475569;
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 14px 34px rgba(0, 0, 0, 0.6);
-}
+/* concatn8 family theme, part 2: header, hub navigation, buttons, menus, dialogs,
+   toasts and the phone layout shared by every concatn8 app. Part of concatn8-modules
+   (theme); never edit an app's copy. Load tokens.css first and the app's css/brand.css
+   after (see tokens.css). App-only styles live in the app's own css/ files. */
 
 * {
   box-sizing: border-box;
@@ -107,7 +47,8 @@ body {
   right: 0;
   height: var(--header-total);
   padding-top: env(safe-area-inset-top, 0px) !important;
-  background: var(--bg-surface);
+  /* The app's emblem gradient as a thin stripe along the bottom edge. */
+  background: var(--brand-emblem, none) bottom / 100% 2px no-repeat, var(--bg-surface);
   border-bottom: 1px solid var(--border-color);
   display: flex;
   align-items: center;
@@ -192,7 +133,7 @@ body {
 .hub-pill.active {
   background: var(--accent-primary);
   color: #ffffff;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.32);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--accent-primary) 32%, transparent);
   pointer-events: none;
 }
 @media (max-width: 640px) {
@@ -242,7 +183,7 @@ body {
   filter: brightness(1.08);
 }
 .tb-btn.active {
-  background: rgba(37, 99, 235, 0.12);
+  background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
   border-color: var(--accent-primary);
   color: var(--accent-primary);
 }
@@ -482,7 +423,7 @@ details[open] > summary.field-label::before {
 .toast-action {
   border: none;
   background: transparent;
-  color: #93c5fd;
+  color: color-mix(in srgb, var(--accent-primary) 45%, #ffffff);
   font: inherit;
   font-weight: 800;
   padding: 4px 2px;
@@ -680,7 +621,7 @@ kbd,
 .search-field:focus-within {
   border-color: var(--accent-primary);
   background: var(--bg-surface);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-primary) 15%, transparent);
 }
 .search-field input {
   flex: 1;
@@ -1060,193 +1001,3 @@ kbd,
     height: 40px;
   }
 }
-
-/* ================= MAP SWITCHER & MANAGE MAPS ================= */
-.map-switcher {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 220px;
-  height: 32px;
-  padding: 0 8px 0 10px;
-  border-radius: 9px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-elevated);
-  color: var(--text-main);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  flex-shrink: 1;
-  min-width: 0;
-}
-.map-switcher:hover {
-  border-color: var(--accent-primary);
-}
-.map-switcher-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.map-switcher .icon {
-  width: 14px;
-  height: 14px;
-  color: var(--text-muted);
-}
-.menu-count {
-  margin-left: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-.map-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.map-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-}
-.map-row.current {
-  border-color: var(--accent-primary);
-  background: rgba(37, 99, 235, 0.05);
-}
-.map-row-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.map-name {
-  font-weight: 700;
-}
-.map-row-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-.current-badge {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--accent-primary);
-  padding: 2px 8px;
-}
-.icon-btn.danger {
-  color: var(--danger);
-}
-@media (max-width: 699px) {
-  .brand-group .brand-title {
-    display: none; /* the map switcher names what you're looking at; the tab bar names the page */
-  }
-  .map-switcher {
-    max-width: 46vw;
-    height: 36px;
-  }
-  .map-row {
-    flex-wrap: wrap;
-  }
-}
-@media (min-width: 700px) and (pointer: coarse) {
-  .map-switcher {
-    height: 42px;
-    font-size: 14px;
-  }
-}
-
-/* ---------------------------------------------------------------------------
-   Anki import dialog (js/import/anki-ui.js)
-   --------------------------------------------------------------------------- */
-.anki-card { max-width: 680px; }
-.anki-drop {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 34px 16px;
-  border: 2px dashed var(--border-color);
-  border-radius: 12px;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 600;
-  text-align: center;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
-}
-.anki-drop:hover,
-.anki-drop.over { border-color: var(--accent-primary); background: var(--bg-elevated); }
-.anki-drop .icon { width: 28px; height: 28px; }
-.anki-drop input { display: none; }
-.anki-status { display: flex; align-items: center; gap: 10px; padding: 28px 4px; font-weight: 600; color: var(--text-muted); }
-.anki-status .icon { width: 20px; height: 20px; animation: spin 1s linear infinite; }
-.anki-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-.anki-card .seg-group { display: inline-flex; gap: 2px; padding: 3px; border-radius: 8px; background: var(--bg-elevated); width: fit-content; }
-.anki-card .seg-btn { border: none; background: transparent; color: var(--text-muted); font: inherit; font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 6px; cursor: pointer; }
-.anki-card .seg-btn.active { background: var(--bg-surface); color: var(--text-main); box-shadow: var(--shadow-sm); }
-.anki-preview-wrap { overflow-x: auto; border: 1px solid var(--border-color); border-radius: 10px; }
-.anki-preview { width: 100%; border-collapse: collapse; font-size: 12px; }
-.anki-preview th { text-align: left; font-weight: 700; color: var(--text-muted); background: var(--bg-elevated); padding: 6px 10px; white-space: nowrap; }
-.anki-preview td { padding: 6px 10px; border-top: 1px solid var(--border-color); vertical-align: top; }
-.anki-preview td:nth-child(3) { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.anki-preview .jp { font-size: 14px; white-space: nowrap; }
-.anki-options { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
-.anki-check { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.anki-check input[type='radio'],
-.anki-check input[type='checkbox'] { width: 16px; height: 16px; accent-color: var(--accent-primary); }
-.anki-name { flex: 1; min-width: 160px; max-width: 320px; padding: 5px 9px; }
-
-/* "Back to drill" on a map opened from a drill card (core/hub.js) */
-.return-to-drill {
-  position: fixed;
-  top: calc(var(--header-total) + 46px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 40;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 16px 8px 13px;
-  border: none;
-  border-radius: 999px;
-  background: var(--accent-primary);
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  box-shadow: var(--shadow-md);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.return-to-drill .icon { width: 16px; height: 16px; }
-.return-to-drill .return-progress { font-weight: 600; opacity: 0.8; font-variant-numeric: tabular-nums; }
-.return-to-drill:hover { filter: brightness(1.08); }
-
-/* Example sentences (core/examples.js): inspector, drill answer */
-.example-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.example { padding: 8px 10px; border-left: 3px solid var(--accent-secondary); background: var(--bg-elevated); border-radius: 0 8px 8px 0; }
-.example-ja { font-size: 15px; line-height: 1.6; color: var(--text-main); }
-.example-ja mark { background: none; color: var(--accent-secondary); font-weight: 800; }
-.example-reading { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
-.example-en { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
-.example-edit-list { display: flex; flex-direction: column; gap: 10px; }
-.example-edit { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--border-color); border-radius: 10px; }
-.example-edit-row { display: flex; gap: 6px; align-items: center; }
-.example-edit-row .field-input { flex: 1; }
-.anki-example { font-size: 11px; color: var(--text-muted); margin-top: 2px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* Clean-up dialog (js/cleanup/ui.js) */
-.cleanup-group { border: 1px solid var(--border-color); border-radius: 10px; padding: 8px 12px; }
-.cleanup-group summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
-.cleanup-group summary::-webkit-details-marker { display: none; }
-.cleanup-group .panel-note { margin: 6px 0; }
-.cleanup-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; font-size: 13px; }
-.cleanup-list .anki-check { align-items: flex-start; flex-wrap: nowrap; }
-.cleanup-list input[type='checkbox'] { margin-top: 2px; flex: none; }
-.cleanup-row { display: inline; line-height: 1.6; }
-.cleanup-row .field-select.compact { max-width: 100%; font-size: 12px; padding: 3px 6px; }
-.cleanup-chip { display: inline-block; padding: 0 7px; margin: 0 2px; border-radius: 999px; background: var(--bg-elevated); font-weight: 700; }

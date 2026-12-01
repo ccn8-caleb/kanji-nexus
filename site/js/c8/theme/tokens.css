@@ -1,0 +1,75 @@
+/* concatn8 family theme, part 1: the font and the design tokens (colours, shadows,
+   sizes, fonts) every concatn8 app shares. Part of concatn8-modules (theme); never
+   edit an app's copy. base.css holds the shared components and needs this file first;
+   an app with its own components (Katachi) can take only this file.
+
+   Each app sets its identity in its own css/brand.css, loaded after this file:
+     :root { --brand: <accent>; --brand-emblem: <gradient>; }
+     [data-theme="dark"] { --brand: <accent for dark>; }
+   --brand drives the accent and a faint tint of the page; --brand-emblem (the app
+   picker emblem's gradient) draws a thin stripe under the header. Everything else is
+   the same in every app, so they feel like one family. Without brand.css the accent is
+   concatn8 blue and there is no stripe. */
+
+/* Latin letters, digits and punctuation always come from Inter (bundled next to this
+   file, OFL; see inter-LICENSE.txt) so English and numbers look the same on every
+   device. Japanese comes from the platform's best Japanese font. */
+@font-face {
+  font-family: 'concatn8 Latin';
+  src: url('inter-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2010-2027, U+2030-203A,
+    U+2044, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+2248, U+2260, U+2264-2265;
+}
+
+:root {
+  /* A faint wash of the app's accent, so each app's page is a shade of its own. */
+  --bg-page: color-mix(in oklab, var(--brand, #2563eb) 3%, #f8fafc);
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1f5f9;
+  --node-bg: #ffffff;
+  --grid-dot: #cbd5e1;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --border-color: #e2e8f0;
+  --accent-primary: var(--brand, #2563eb);
+  --accent-secondary: #10b981;
+  --accent-purple: #8b5cf6;
+  --accent-amber: #f59e0b;
+  --danger: #ef4444;
+  --edge-solid: #94a3b8;
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.12);
+  --shadow-lg: 0 14px 34px rgba(15, 23, 42, 0.18);
+  --header-h: 54px;
+  /* Header height including the notch / status-bar inset on phones. */
+  --header-total: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+  /* Bottom tab bar height (0 on desktop, set in the phone media query). */
+  --tabbar-h: 0px;
+  --kb-offset: 0px;
+  --font: 'concatn8 Latin', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic UI',
+    'Yu Gothic', Meiryo, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+[data-theme="dark"] {
+  --bg-page: color-mix(in oklab, var(--brand, #3b82f6) 5%, #0b1120);
+  --bg-surface: #0f172a;
+  --bg-elevated: #1e293b;
+  --node-bg: #1e293b;
+  --grid-dot: #1e293b;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --border-color: #334155;
+  --accent-primary: var(--brand, #3b82f6);
+  --accent-secondary: #10b981;
+  --accent-purple: #a78bfa;
+  --accent-amber: #fbbf24;
+  --danger: #f87171;
+  --edge-solid: #475569;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 14px 34px rgba(0, 0, 0, 0.6);
+}
