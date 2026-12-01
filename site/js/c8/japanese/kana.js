@@ -8,7 +8,7 @@
 // A trailing fragment that could still become kana ("k", "sh", "n") waits for the
 // next key, and is flushed when the field loses focus.
 
-import { toHiragana, toKatakana } from '../c8/web-core/util.js';
+import { toHiragana, toKatakana } from '../web-core/util.js';
 
 // Longest-match romaji table (hiragana). Covers Hepburn, wāpuro (si, ti, tu, hu…),
 // and small kana via x-/l- prefixes.

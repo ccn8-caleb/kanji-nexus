@@ -8,10 +8,10 @@ import * as ops from '../../core/ops.js';
 import { t, tr } from '../../c8/web-core/prefs.js';
 import { toast, bindImeField, bindSwipe, isCompact, isTouch } from '../../c8/web-core/ui.js';
 import { icon } from '../../c8/web-core/icons.js';
-import { attachKanaInput } from '../../core/kana.js';
+import { attachKanaInput } from '../../c8/japanese/kana.js';
 import { settle, getPos } from './layout.js';
 import { examplesHtml } from '../../core/examples.js';
-import { lookup, pickEntry, meaningText, tagsFor } from '../../core/dict.js';
+import { lookup, pickEntry, meaningText, tagsFor } from '../../c8/japanese/dict.js';
 
 const elPanel = document.getElementById('inspector-panel');
 const elBody = document.getElementById('inspector-body');

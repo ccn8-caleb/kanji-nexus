@@ -14,19 +14,24 @@
 //               tab becomes visible again (to pick up changes from other devices)
 //   Expired     tokens last ~1h and can't renew without a click; the Data button
 //               shows an alert badge and "Sync now" signs in again
-//   Conflicts   decided by content (see logic.js); when both sides changed the user
+//   Conflicts   decided by content (see c8/drive/sync.js); when both sides changed the user
 //               chooses which copy wins. Pulling is undoable with Ctrl+Z on the map.
 //
 
-import { GOOGLE_CLIENT_ID } from '../config.js';
 import { normalize, bundleText } from '../../core/schema.js';
 import { newMapId } from '../../core/store.js';
 import { loadSrs, loadSrsMeta, saveSrs, mergeSrs, onSrsChange } from '../../core/srs.js';
 import { choose } from '../../c8/web-core/ui.js';
 import { onPrefsChange } from '../../c8/web-core/prefs.js';
-import { cachedToken, requestToken, revoke, clearToken, loadGis, AuthError } from './auth.js';
-import * as drive from './drive.js';
-import { decide, sha256 } from './logic.js';
+import { cachedToken, requestToken, revoke, clearToken, loadGis, AuthError, driveConfigured, isSecureOrigin } from '../../c8/drive/auth.js';
+import * as files from '../../c8/drive/files.js';
+import { decide, sha256 } from '../../c8/drive/sync.js';
+
+// Drive files (see the layout above).
+const LEGACY_FILE = 'kanji-nexus.json'; // 0.6.0–0.6.2: the single synced map
+const INDEX_FILE = 'kanji-nexus-index.json'; // list of maps → files
+const mapFileName = (id) => `kanji-nexus-map-${id}.json`;
+const SRS_FILE = 'kanji-nexus-srs.json'; // drill progress (all maps)
 
 const STATE_KEY = 'kanji_nexus_gdrive';
 const AUTO_SYNC_DELAY_MS = 3000;
@@ -47,11 +52,9 @@ function loadState(store) {
   return state;
 }
 
-const isSecureOrigin = () => location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-
 export function install(ctx) {
   const { store, t, toast, registerDataAction, setSyncStatus } = ctx;
-  if (!GOOGLE_CLIENT_ID) return; // not configured for this deployment: show nothing
+  if (!driveConfigured) return; // not configured for this deployment: show nothing
 
   if (!isSecureOrigin()) {
     registerDataAction({
@@ -138,13 +141,13 @@ export function install(ctx) {
   }
   const writeLocal = (id, doc, name) => quietly(() => store.putMapDoc(id, doc, { name }));
 
-  // One map: three-way decision by content (logic.js), like the single-file version.
+  // One map: three-way decision by content (c8/drive/sync.js), like the single-file version.
   // Returns false if a conflict was left unresolved.
   async function syncMap(token, id, entry, index) {
     const mine = state.maps[id] || {};
     const local = store.maps.find((m) => m.id === id);
     const localDoc = local ? await store.getMapDoc(id) : null;
-    let meta = entry?.fileId ? await drive.getMeta(token, entry.fileId) : null;
+    let meta = entry?.fileId ? await files.getMeta(token, entry.fileId) : null;
 
     // Not in Drive yet → upload (except an untouched sample when Drive already has maps).
     if (!meta) {
@@ -157,7 +160,7 @@ export function install(ctx) {
         untouchedSample = id;
         return true;
       }
-      const created = await drive.create(token, bundleText(localDoc, { name: local.name }), drive.mapFileName(id));
+      const created = await files.create(token, bundleText(localDoc, { name: local.name }), mapFileName(id));
       state.maps[id] = { fileId: created.id, remoteVersion: String(created.version), baseHash: await docHash(localDoc) };
       index.maps[id] = { name: local.name, fileId: created.id, updatedAt: local.updatedAt };
       return true;
@@ -165,7 +168,7 @@ export function install(ctx) {
 
     // Only in Drive → bring it here.
     if (!localDoc) {
-      const remote = JSON.parse(await drive.download(token, meta.id));
+      const remote = JSON.parse(await files.download(token, meta.id));
       await writeLocal(id, remote, entry.name || remote.name || 'マップ');
       pulled.push(id);
       state.maps[id] = { fileId: meta.id, remoteVersion: String(meta.version), baseHash: await docHash(remote) };
@@ -177,13 +180,13 @@ export function install(ctx) {
     let remoteText = null;
     let remoteHash = mine.fileId === meta.id && String(meta.version) === mine.remoteVersion ? mine.baseHash : null;
     if (!remoteHash) {
-      remoteText = await drive.download(token, meta.id);
+      remoteText = await files.download(token, meta.id);
       remoteHash = await docHash(JSON.parse(remoteText));
     }
     const record = (m, hash) => (state.maps[id] = { fileId: m.id, remoteVersion: String(m.version), baseHash: hash });
-    const pushIt = async () => record(await drive.update(token, meta.id, bundleText(localDoc, { name: local.name })), localHash);
+    const pushIt = async () => record(await files.update(token, meta.id, bundleText(localDoc, { name: local.name })), localHash);
     const pullIt = async () => {
-      const remote = JSON.parse(remoteText ?? (await drive.download(token, meta.id)));
+      const remote = JSON.parse(remoteText ?? (await files.download(token, meta.id)));
       await writeLocal(id, remote, undefined);
       record(meta, await docHash(remote));
     };
@@ -192,7 +195,7 @@ export function install(ctx) {
     else if (action === 'push') await pushIt();
     else if (action === 'pull') await pullIt();
     else {
-      const remoteDoc = normalize(JSON.parse(remoteText ?? (await drive.download(token, meta.id))));
+      const remoteDoc = normalize(JSON.parse(remoteText ?? (await files.download(token, meta.id))));
       const choice = await askWhichWins(action, local.name, localDoc, remoteDoc);
       if (choice === 'drive') await pullIt();
       else if (choice === 'local') await pushIt();
@@ -225,22 +228,22 @@ export function install(ctx) {
     const local = { records: loadSrs(), resetAt: loadSrsMeta().resetAt };
     const localText = srsText(local);
     const localHash = await sha256(localText);
-    let meta = state.srs?.fileId ? await drive.getMeta(token, state.srs.fileId) : null;
-    meta ||= await drive.findFile(token, drive.SRS_FILE);
+    let meta = state.srs?.fileId ? await files.getMeta(token, state.srs.fileId) : null;
+    meta ||= await files.findFile(token, SRS_FILE);
     if (meta && state.srs?.fileId === meta.id && String(meta.version) === state.srs.remoteVersion && localHash === state.srs.hash) return; // neither side changed
 
     let remote = { records: {}, resetAt: 0 };
     if (meta) {
-      const r = JSON.parse(await drive.download(token, meta.id));
+      const r = JSON.parse(await files.download(token, meta.id));
       remote = { records: r.records || {}, resetAt: r.resetAt || 0 };
     }
     const merged = mergeSrs(local, remote);
     const text = srsText(merged);
     if (text !== localText) saveSrs(merged.records, { source: 'sync', resetAt: merged.resetAt });
     let saved = meta;
-    if (!meta) saved = await drive.create(token, text, drive.SRS_FILE);
+    if (!meta) saved = await files.create(token, text, SRS_FILE);
     else if (text !== srsText(remote)) {
-      saved = await drive.update(token, meta.id, text);
+      saved = await files.update(token, meta.id, text);
       // Version jumped by more than our own write: another device saved at the same
       // moment. Merge again on the next pass so neither device's reviews are lost.
       if (Number(saved.version) > Number(meta.version) + 1) again = true;
@@ -261,22 +264,22 @@ export function install(ctx) {
       let token = cachedToken();
       if (!token) {
         if (!interactive) return status.signIn();
-        token = await requestToken(GOOGLE_CLIENT_ID);
+        token = await requestToken();
       }
       status.busy();
       await store.flush();
 
       // 1. The index (or a fresh one).
-      let idxMeta = state.indexFileId ? await drive.getMeta(token, state.indexFileId) : null;
-      idxMeta ||= await drive.findFile(token, drive.INDEX_FILE);
-      const index = idxMeta ? JSON.parse(await drive.download(token, idxMeta.id)) : { version: 1, maps: {}, deleted: {} };
+      let idxMeta = state.indexFileId ? await files.getMeta(token, state.indexFileId) : null;
+      idxMeta ||= await files.findFile(token, INDEX_FILE);
+      const index = idxMeta ? JSON.parse(await files.download(token, idxMeta.id)) : { version: 1, maps: {}, deleted: {} };
       index.maps ||= {};
       index.deleted ||= {};
       const before = JSON.stringify(index);
 
       // 2. First multi-map sync: adopt the 0.6.x single file.
       if (!idxMeta) {
-        const legacy = await drive.findFile(token, drive.LEGACY_FILE);
+        const legacy = await files.findFile(token, LEGACY_FILE);
         if (legacy) {
           const mapped = Object.keys(state.maps).find((id) => state.maps[id].fileId === legacy.id);
           const localId = mapped || store.workspace.legacyMapId;
@@ -288,7 +291,7 @@ export function install(ctx) {
       // 3. Deletions both ways.
       for (const [id, at] of Object.entries(store.workspace.deleted || {})) {
         if (index.maps[id]) {
-          await drive.remove(token, index.maps[id].fileId).catch(() => {});
+          await files.remove(token, index.maps[id].fileId).catch(() => {});
           delete index.maps[id];
         }
         index.deleted[id] = Math.max(index.deleted[id] || 0, at);
@@ -325,14 +328,14 @@ export function install(ctx) {
       // 6. Save the index if anything changed.
       if (JSON.stringify(index) !== before) {
         const text = JSON.stringify(index, null, 1);
-        const saved = idxMeta ? await drive.update(token, idxMeta.id, text) : await drive.create(token, text, drive.INDEX_FILE);
+        const saved = idxMeta ? await files.update(token, idxMeta.id, text) : await files.create(token, text, INDEX_FILE);
         state.indexFileId = saved.id;
       } else if (idxMeta) state.indexFileId = idxMeta.id;
       state.lastSync = Date.now();
       save();
       unresolved ? status.conflict() : status.ok();
     } catch (err) {
-      if (err instanceof drive.TokenExpiredError) {
+      if (err instanceof files.TokenExpiredError) {
         clearToken();
         if (interactive && retry) reauth = true;
         else status.signIn();

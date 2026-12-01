@@ -18,7 +18,7 @@ import { pickReading } from '../import/anki-parse.js';
 const KATAKANA = /^[ァ-ヺー]+$/;
 const hasKanji = (s) => extractKanji(s).length > 0;
 
-// lookup(word) → entries[] | null (dictionary missing). meaningText/tagsFor from core/dict.js.
+// lookup(word) → entries[] | null (dictionary missing). meaningText/tagsFor from c8/japanese/dict.js.
 export async function scan(doc, { lookup, meaningText, tagsFor, onProgress = () => {} }) {
   const groups = { sentences: [], kanjiWords: [], readings: [], fill: [], kanjiReadings: [] };
   const taken = new Set(); // word keys already claimed by an earlier group

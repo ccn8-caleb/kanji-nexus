@@ -7,6 +7,30 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
+## [0.6.10] — 2026-12-01 — Shared Japanese text, Drive sign-in and app shell
+
+Nothing changes on screen, and Google Drive stays connected. The add-word form, the inspector, the Anki import and Clean up this map now use the shared Japanese text module, Google Drive sync uses the shared Drive module, and the header, tab bar, Data panel and offline support use the shared app shell.
+
+### Changed
+
+- `kana.js`, `ime.js` and `dict.js` moved from `site/js/core/` to concatn8-modules 0.1.2's `japanese`
+  module, copied into `site/js/c8/japanese/`.
+- `site/js/c8/config.js` says where the dictionary shards are (`dict.url`, `site/dict/`)
+  and versions them with the build id (`dict.version`).
+- Google sign-in, the Drive file calls and the sync decision (`sync/google-drive/auth.js`,
+  `drive.js`, `logic.js`) moved to concatn8-modules 0.1.3's `drive` module, in
+  `site/js/c8/drive/`. The sync plugin itself (which files, merging, the Data panel) stays
+  in `sync/google-drive/index.js`.
+- The Google client ID moved from `site/js/sync/config.js` to `site/js/c8/config.js`
+  (`drive.clientId`). The sign-in token keeps its key, `kanji_nexus_gdrive_token`.
+- The page shell (nav, tab bar, ⋯ sheet, Data panel frame, version footer and update
+  notice) moved from `site/js/core/hub.js` to concatn8-modules 0.1.4's `shell` module.
+  The pages, version and credits are `shell` in `site/js/c8/config.js`. `hub.js` keeps
+  deep links, Back to drill, the map switcher, the Data panel's map, backup and reset
+  blocks, the Anki import and the sync plugins.
+- `site/sw.js` uses the shared service worker (concatn8-modules 0.1.4's `sw` module, `js/c8/sw/core.js`) and only
+  names Kanji Nexus's cache.
+
 ## [0.6.9] — 2026-12-01 — Family theme
 
 Kanji Nexus keeps its blue, so it looks almost the same: the page background has a faint blue tint and a thin blue stripe runs under the header. Everything else stays the same, and matches the other concatn8 apps.

@@ -1,12 +1,28 @@
-// Google Identity Services (GIS) token model, browser-only: no backend, no refresh tokens.
+// Google sign-in for Drive sync: the Google Identity Services (GIS) token model,
+// browser-only, with no backend and no refresh tokens. Taken from Kanji Nexus 0.6.9.
 // Tokens live about an hour; getting a new one needs a user click (popup), so callers
 // only request interactively from button handlers and otherwise use cachedToken().
+
+import config from '../config.js';
+
+// config.drive = { clientId: the app's OAuth "Web application" client ID, or '' when
+// this deployment has no Drive sync }. config.storagePrefix names the token's key.
+if (typeof config.drive?.clientId !== 'string' || typeof config.storagePrefix !== 'string') {
+  throw new Error('[c8 drive] config.js needs storagePrefix and drive.clientId (a string, empty to turn Drive off)');
+}
+
+/** True when this deployment has a client ID, so the app should offer Drive sync. */
+export const driveConfigured = config.drive.clientId !== '';
+
+/** Google only signs in on HTTPS pages and on localhost. */
+export const isSecureOrigin = () =>
+  location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 
 export const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
 // localStorage so every tab and page reload within the token's ~1h lifetime can sync
 // without another click. The token only grants this app's hidden Drive folder.
-const TOKEN_KEY = 'kanji_nexus_gdrive_token';
+const TOKEN_KEY = `${config.storagePrefix}_gdrive_token`;
 const EXPIRY_MARGIN_MS = 60_000;
 
 let gisPromise = null;
@@ -78,7 +94,7 @@ function ensureClient(clientId) {
 
 // Must be called from a user gesture (click) or browsers may block the popup.
 // prompt '' asks for consent only the first time; later it is usually a quick popup.
-export async function requestToken(clientId) {
+export async function requestToken(clientId = config.drive.clientId) {
   await loadGis();
   ensureClient(clientId);
   pending?.reject(new AuthError('superseded'));
