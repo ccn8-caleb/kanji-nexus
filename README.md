@@ -1,16 +1,86 @@
-# Kanji Nexus（漢字ネクサス）
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/lockup-dark.svg">
+    <img src="docs/readme/lockup-light.svg" alt="Kanji Nexus 漢字ネクサス" width="440">
+  </picture>
+</p>
 
-An in-browser, zero-backend suite for mapping, analyzing, and drilling Japanese **kanji (漢字)** and **compounds (熟語・語彙)**. It turns a personal vocabulary notebook into a connected graph, which helps you spot shared character patterns, organize word relationships, and reinforce active recall.
+<p align="center">
+  Map, explore and drill Japanese kanji and the words built from them.<br>
+  In your browser, offline, with no account.
+</p>
 
-Everything runs client-side from static files. There are no accounts, no server, and no build step.
+<p align="center">
+  <a href="CHANGELOG.md"><img alt="Version 0.6.9" src="https://img.shields.io/badge/version-0.6.9-2563eb"></a>
+  <a href="https://github.com/ccn8-caleb/kanji-nexus/actions/workflows/static.yml"><img alt="CI" src="https://github.com/ccn8-caleb/kanji-nexus/actions/workflows/static.yml/badge.svg?branch=master"></a>
+  <a href="#tests-and-coverage"><img alt="Coverage 56%" src="https://img.shields.io/badge/coverage-56%25-f59e0b"></a>
+  <a href="#browsers-and-pwa"><img alt="PWA: installable, offline" src="https://img.shields.io/badge/PWA-installable%20%C2%B7%20offline-10b981"></a>
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-64748b"></a>
+</p>
 
-| Page | Purpose |
+<p align="center">
+  <b><a href="https://kanjinexus.concatn8.com">Open Kanji Nexus</a></b> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="https://github.com/ccn8-caleb/kanji-nexus/issues">Report a problem</a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/map-dark.webp">
+    <img src="docs/readme/map-light.webp" alt="The map: the kanji 変 opened, with its five compounds around it and the inspector on the right" width="860">
+  </picture>
+</p>
+
+## At a glance
+
+| | |
+| --- | --- |
+| **Version** | 0.6.9 (alpha), live at [kanjinexus.concatn8.com](https://kanjinexus.concatn8.com) |
+| **Tests** | 18 unit tests. Coverage of the 8 modules they load: **56% of lines**, 74% of branches, 63% of functions. The pages themselves have no automated tests yet. [Details](#tests-and-coverage) |
+| **Browsers** | Checked in Chrome on desktop. Others not checked yet. [Details](#browsers-and-pwa) |
+| **PWA** | Installable, and every page works offline after one visit |
+| **Your data** | Stays in your browser. Optional sync to a hidden folder in your own Google Drive |
+
+## Contents
+
+- [Using Kanji Nexus](#using-kanji-nexus)
+  - [Screenshots](#screenshots) · [Getting started](#getting-started) · [Maps and Anki import](#maps-and-anki-import) · [Drill sessions](#drill-sessions) · [Dictionary](#dictionary) · [On desktop and tablet](#on-desktop-and-tablet) · [On phones](#on-phones) · [Your data](#your-data)
+- [Browsers and PWA](#browsers-and-pwa)
+- [Developing](#developing)
+  - [Running it locally](#running-it-locally) · [Tests and coverage](#tests-and-coverage) · [Data format](#data-format) · [Maintenance tool](#maintenance-tool-go) · [Code layout](#code-layout) · [Versions and releases](#versions-and-releases)
+- [Credits and licence](#credits-and-licence)
+
+---
+
+## Using Kanji Nexus
+
+Kanji Nexus turns your vocabulary notebook into a connected map. Each kanji is a node, and every word you add hangs off the kanji in its spelling, so you see which words share a character and how they relate. Three pages share the same data:
+
+| Page | What it's for |
 | :--- | :--- |
-| **Map** (`index.html`) | Interactive canvas of kanji and their compounds. It uses progressive disclosure, typed links between words, 3-tier auto-arrange, and an inspector with undo/redo. |
-| **Stats & Index** (`stats.html`) | Top kanji hubs, tag and link breakdowns, and a searchable gojūon (あ〜わ) and cluster index. Any entry jumps to the map. |
-| **SRS Drill** (`drill.html`) | SM-2 flashcards, Kanji → Reading or Reading → Kanji (homophones are masked as `〇〇`), with tag filters and map context. |
+| **Map** | Add kanji and words, link related words (synonyms, antonyms, lookalikes…), and arrange them on a canvas. Undo and redo cover everything. |
+| **Stats & Index** | Your most connected kanji, tag and link counts, and an あ〜わ index of everything. Any entry jumps to the map. |
+| **SRS Drill** | Spaced-repetition flashcards (SM-2), Kanji → Reading or Reading → Kanji, filtered by tag or map. |
 
-### Maps & Anki import
+### Screenshots
+
+| Stats & Index | SRS Drill |
+| :---: | :---: |
+| <img src="docs/readme/stats.webp" alt="Stats & Index: totals, top kanji hubs and tag counts" width="420"> | <img src="docs/readme/drill.webp" alt="SRS Drill: the card 対照 waiting to be revealed" width="420"> |
+
+| Map on a phone | Drill on a phone, dark theme |
+| :---: | :---: |
+| <img src="docs/readme/phone-map.webp" alt="The map on a phone, with the bottom tab bar" width="220"> | <img src="docs/readme/phone-drill.webp" alt="The drill on a phone in the dark theme" width="220"> |
+
+### Getting started
+
+1. **Open [kanjinexus.concatn8.com](https://kanjinexus.concatn8.com).** The first visit opens a small sample map, so you can try everything before adding your own words.
+2. **Add a word** with **＋ Add** (or `N`). Type the reading in kana and convert it as usual: the meaning, reading and grammar tags fill in from the built-in dictionary.
+3. **Bring your Anki decks** from the map menu next to the logo → **Import Anki deck**. The file is read on your device and never uploaded.
+4. **Drill** on the SRS Drill page. Progress is saved after every card.
+5. **Install it** (optional): ⋯ → **Install app** on Android, Chrome and Edge, or Share → **Add to Home Screen** on iPhone and iPad.
+
+### Maps and Anki import
 
 * **Several maps.** Each map is a separate graph with its own layout and undo history: one for a textbook, one for a JLPT level, one imported from Anki. Switch from the map name next to the logo; **Manage maps…** renames, duplicates, downloads and deletes them.
 * **Import Anki decks** from the same menu: `.apkg` / `.colpkg` (Anki 2.0, 2.1 and the newer zstd format) or a “Notes in Plain Text” / CSV / TSV export. The importer guesses the word, reading and meaning fields (you can change them), previews the result, understands furigana syntax (`日本[にほん]`) and kanji decks (on/kun), and can bring your Anki review progress into the drill. Import into a new map or add to the open one. The file is read on your device and never uploaded. The SQLite reader ([sql.js](https://github.com/sql-js/sql.js), MIT) and Zstandard decoder ([fzstd](https://github.com/101arrowz/fzstd), MIT) are vendored in `site/js/import/vendor/` and load only when you import.
@@ -24,7 +94,17 @@ Everything runs client-side from static files. There are no accounts, no server,
 * **View in map** on a card opens the map with a **Back to drill** button that returns to the same card.
 * **Restart** starts the session over; **Reset SRS progress** (header) erases your review history.
 
-### Desktop & tablet
+### Dictionary
+
+Typing a new word in the add form looks it up in a built-in **JMdict** dictionary (English edition, about 219k entries) and fills in the **meaning**, the **reading** and matching **grammar tags**. Tags come from the part of speech: suru-verb, transitive/intransitive, na-/i-adjective, adverb, usually kana.
+
+* **Your edits win.** A field you've edited yourself is never overwritten.
+* **Homographs** (生物: せいぶつ / なまもの) show chips to switch between entries. When the IME reading matches one, that entry is picked automatically.
+* **Where it shows:** the meaning is stored in the word's `meaning` field and shown in the inspector, stats index and drill. On the Reading → Kanji side of the drill it's a hint for telling homophones apart. Search covers meanings ("structure" finds 構造).
+* **No server involved.** At deploy time CI downloads the latest [jmdict-simplified](https://github.com/scriptin/jmdict-simplified) release and `kanjinexus dict build` splits it into one small file per first character under `site/dict/` (built only, not committed). The app fetches just the file it needs; files you've used keep working offline.
+* **Local development:** without `site/dict/` the lookup simply stays quiet. To try it locally, download a `jmdict-eng-*.json.tgz` release, extract it, and run `go run ./tools/kanjinexus dict build <jmdict-eng.json> site/dict`.
+
+### On desktop and tablet
 
 * **Header:** search (`/`), one **Add** button for words or kanji (also `N` / `K`), undo/redo, and a **View** menu for display toggles, link mode, fit and auto-arrange. Data, language and theme sit at the right, or under ⋯ on narrower screens.
 * **Context menu:** right-click (or long-press on touch) a node to open, edit, link from it, pin/unpin, center it or delete it, or empty space to add a word or kanji right there.
@@ -43,44 +123,7 @@ Everything runs client-side from static files. There are no accounts, no server,
 * **Adding words:** the form is a bottom sheet that stays above the keyboard, and the keyboard's Next/Done keys move through the fields. The **reading fills itself in** from the kana you typed before converting (こうぞう → 構造 gives こうぞう). This is best effort: it stops as soon as you edit the word by hand, and you can always change it.
 * **Drill:** the card fills the screen, rating buttons stay fixed above the tab bar, and filters fold into one line.
 
-### Dictionary
-
-Typing a new word in the add form looks it up in a built-in **JMdict** dictionary (English edition, about 219k entries) and fills in the **meaning**, the **reading** and matching **grammar tags**. Tags come from the part of speech: suru-verb, transitive/intransitive, na-/i-adjective, adverb, usually kana.
-
-* **Your edits win.** A field you've edited yourself is never overwritten.
-* **Homographs** (生物: せいぶつ / なまもの) show chips to switch between entries. When the IME reading matches one, that entry is picked automatically.
-* **Where it shows:** the meaning is stored in the word's `meaning` field and shown in the inspector, stats index and drill. On the Reading → Kanji side of the drill it's a hint for telling homophones apart. Search covers meanings ("structure" finds 構造).
-* **No server involved.** At deploy time CI downloads the latest [jmdict-simplified](https://github.com/scriptin/jmdict-simplified) release and `kanjinexus dict build` splits it into one small file per first character under `site/dict/` (built only, not committed). The app fetches just the file it needs; files you've used keep working offline.
-* **Local development:** without `site/dict/` the lookup simply stays quiet. To try it locally, download a `jmdict-eng-*.json.tgz` release, extract it, and run `go run ./tools/kanjinexus dict build <jmdict-eng.json> site/dict`.
-
-Fonts & icons: Latin text uses a subset of [Inter](https://rsms.me/inter/) (SIL Open Font License, `site/js/c8/theme/inter-LICENSE.txt`); icons are from [Lucide](https://lucide.dev) (ISC).
-
-Dictionary data: [JMdict](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project), property of the Electronic Dictionary Research and Development Group, used under its [licence](https://www.edrdg.org/edrdg/licence.html) (CC BY-SA 4.0).
-
-### Install & offline
-
-Kanji Nexus is an installable web app (`site/manifest.webmanifest`).
-* **Install:** Android and desktop Chrome/Edge offer it from ⋯ → **Install app**. On iOS, use Share → **Add to Home Screen**.
-* **Offline:** the service worker (`site/sw.js`) is network-first. Online you always get the latest deploy; offline, every page keeps working. The deploy workflow stamps the worker with the commit hash and the full file list, so one visit caches the whole app and old caches are cleared on update.
-* **Sync after offline:** Google Drive sync resumes when you're back online.
-
----
-
-## Running it
-
-Pages use ES modules and load the starter sample with `fetch`, so they must be served over HTTP. Opening them from `file://` does not work.
-
-```bash
-docker compose -f docker-compose.yml up -d    # nginx on http://localhost:8888
-# or
-python3 -m http.server -d site 8000
-```
-
-The `master` branch deploys `site/` to GitHub Pages (`.github/workflows/static.yml`).
-
----
-
-## Your data
+### Your data
 
 * **First visit:** the app loads the **starter sample** from `site/data/`. The sample shows every link type, grammar tag, and layout tier.
 * **Editing:** every change is saved in that browser right away (IndexedDB; one record per map). Undo/redo covers adding, deleting, renaming, linking, dragging, wiping, resetting and imports, per map.
@@ -95,7 +138,7 @@ The `master` branch deploys `site/` to GitHub Pages (`.github/workflows/static.y
 
 Data from earlier versions moves into a map called **マイマップ** on first load: 0.6.x data from `localStorage` (`kanji_nexus_data_v2`), and older `kanji_nexus_data_v1` data, whose SRS progress is carried over to the new node IDs. The old keys are left in place as a backup.
 
-### Google Drive sync
+#### Google Drive sync
 
 * **Connecting:** one click, then Google's sign-in popup (consent the first time only). Every map goes into Drive's hidden *app data* folder as its own file (`kanji-nexus-map-<id>.json`), listed in `kanji-nexus-index.json`; only changed maps upload. New maps, renames and deletions carry across devices. A new device's untouched sample map isn't uploaded; it makes way for the maps already in Drive. (The single `kanji-nexus.json` from 0.6.0–0.6.2 is adopted as the file of your migrated map.) It is invisible in the Drive UI, other apps can't read it, and the app can't see any of your other files (scope `drive.appdata`).
 * **While connected:** edits sync a few seconds after you make them, and changes from other devices are picked up when you come back to the tab.
@@ -114,7 +157,69 @@ Google sign-in only works on HTTPS (or `localhost`). On a plain-`http://` page t
 
 ---
 
-## Data format
+## Browsers and PWA
+
+Kanji Nexus is a static site with no build step, written for current browsers. ✅ means checked on the date shown; ❔ means not checked yet, not that it fails.
+
+| Browser | Opens and works | Install | Works offline | Last checked |
+| --- | :---: | :---: | :---: | --- |
+| Chrome / Edge, desktop | ✅ | ✅ | ✅ | 2026-12-01, automated (Chromium) |
+| Chrome, Android | ❔ | ❔ | ❔ | |
+| Safari, iPhone and iPad | ❔ | ❔ (Add to Home Screen) | ❔ | |
+| Safari, macOS | ❔ | ❔ | ❔ | |
+| Firefox, desktop | ❔ | not offered by Firefox | ❔ | |
+
+**PWA status**
+
+| | |
+| --- | --- |
+| **Manifest** | `site/manifest.webmanifest`: standalone display, 192 and 512 px icons plus a maskable one |
+| **Offline** | The service worker (`site/sw.js`) is network-first: online you always get the latest deploy, offline every page keeps working. Each deploy stamps it with the commit and the full file list, so one visit caches the whole app and old caches are cleared on update |
+| **Install prompt** | ⋯ → **Install app** when the browser offers it (Chrome, Edge, Android). iOS: Share → **Add to Home Screen** |
+| **Updates** | The first launch of a new version shows "Updated to vX.Y.Z" with a link to the changelog |
+| **Sync after offline** | Google Drive sync resumes when you're back online |
+
+---
+
+## Developing
+
+Plain HTML, CSS and ES modules in `site/`, with no build step and no dependencies at run time. The Go tool in `tools/kanjinexus` checks and formats the sample data. The theme and shared helpers in `site/js/c8/` are a copied [concatn8-modules](https://github.com/ccn8-caleb/concatn8-modules) release: change them there, never here.
+
+### Running it locally
+
+Pages use ES modules and load the starter sample with `fetch`, so they must be served over HTTP. Opening them from `file://` does not work.
+
+```bash
+docker compose up -d                 # nginx on http://localhost:8888
+# or
+python3 -m http.server -d site 8000
+```
+
+### Tests and coverage
+
+```bash
+node --test tests/*.test.mjs                                   # what CI runs
+node --test --experimental-test-coverage \
+  --test-coverage-exclude='tests/**' --test-coverage-exclude='site/js/c8/**' tests/*.test.mjs
+```
+
+The tests cover the pure modules (`schema`, `graph`, `ops`, `srs`, `kana`, `examples`, `anki-parse`) and check that `site/data` is in canonical form. Coverage on 2026-12-01:
+
+| Module | Lines | Branches | Functions |
+| --- | ---: | ---: | ---: |
+| `core/schema.js` | 79% | 80% | 97% |
+| `core/constants.js` | 78% | 100% | 50% |
+| `core/graph.js` | 75% | 91% | 50% |
+| `core/ops.js` | 73% | 73% | 72% |
+| `core/kana.js` | 66% | 73% | 89% |
+| `core/srs.js` | 65% | 63% | 36% |
+| `core/examples.js` | 35% | 80% | 11% |
+| `import/anki-parse.js` | 29% | 50% | 25% |
+| **All 8** | **56%** | **74%** | **63%** |
+
+The pages, the store, sync and the map canvas (28 more modules) aren't unit-tested. Add a test with every change to the modules above.
+
+### Data format
 
 The starter sample lives in four files in `site/data/`. Backups and transfer links use the same shape, bundled into one object with `"schema": 2` (plus the map's `"name"`). **Download all maps** wraps them as `{ "kind": "kanji-nexus-workspace", "version": 1, "maps": [ { "name", …bundle } ] }`. Each file has **one record per line**, sorted, so pruning by hand is a matter of deleting lines.
 
@@ -140,12 +245,6 @@ The starter sample lives in four files in `site/data/`. Backups and transfer lin
 * **Layout is disposable.** Entries missing from `layout.json` are placed automatically next to their kanji. Delete the file's contents (`{"kanji":{},"words":{}}`) and the map tidies itself. A position with a third value, `[x, y, 1]`, is **pinned**: automatic layout never moves it (dragging a node in the app pins it).
 * Tags: `suru`, `intransitive`, `transitive`, `na-adj`, `i-adj`, `adverb`, `kana`. Link types: `related`, `antonym`, `synonym`, `derivative`, `lookalike`. Both lists are defined in `site/js/core/constants.js`.
 
-### Tests
-
-```bash
-node --test tests/*.test.mjs    # pure modules and the starter sample's canonical form
-```
-
 ### Maintenance tool (Go)
 
 ```bash
@@ -159,20 +258,7 @@ go run ./tools/kanjinexus dict fill  <jmdict-eng.json>             # add missing
 
 To update the starter sample from the app: edit it in the browser, then **💾 Data → Download .json**. Run `import` on the file, then `lint`, and commit. The Go formatter and the app's serializer produce identical bytes, so diffs only show real changes.
 
----
-
-## Versions & deploys
-
-* **Branches:** work happens on feature branches merged into **`development`**, which collects the next release. Pushes and PRs to `development` run the checks (lint, formatting, unit tests, changelog entry) but never deploy. A release is a PR (or fast-forward) from `development` into **`master`**; every push to `master` builds and deploys to GitHub Pages.
-
-* **App version:** semver, in `site/js/core/version.js`. To release, bump `APP_VERSION` and add a `## [x.y.z]` entry to [CHANGELOG.md](CHANGELOG.md). CI refuses to deploy a version that has no changelog entry.
-* **Build id:** at deploy, `bh static stamp` (from build-helpers) stamps the commit hash and date. The app shows both at the bottom of the 💾 Data panel and the ⋯ sheet (e.g. `v0.5.0 · build e9a6960 · 2026-11-24`). The first time a device opens a new version, it shows an "Updated to vX.Y.Z" notice linking to the changelog.
-* **What's live:** `curl -s https://kanjinexus.concatn8.com/ | grep app-version` prints e.g. `0.5.0+e9a6960c1b2d`. In the browser console, `KANJI_NEXUS_VERSION` shows the same.
-* **Cache-proof deploys:** the same script appends `?v=<build>` to every CSS/JS URL and import, so Cloudflare and browser caches can never mix files from two deploys. It also writes the offline precache list into `sw.js`. It only runs on CI's copy of the site; locally everything stays unversioned (`dev build`).
-
----
-
-## Code layout
+### Code layout
 
 ```
 site/
@@ -216,16 +302,16 @@ Some rules the code follows:
 * Each page starts with `const { store, focusId } = await initPage('<id>')`.
 * Pages link to each other with `?focus=<node id>`. Node IDs are `k:<kanji>` and `w:<word key>`.
 
-### Adding a page
+#### Adding a page
 
 1. Add `{ id, ja, en, tipJa, tipEn, file, icon }` to `APPS` in `js/core/hub.js`.
 2. Create the HTML with the standard header slots (`#nexus-hub-slot` for navigation, `#nexus-hub-controls` for Data/language/theme), and load `js/c8/theme/tokens.css`, `js/c8/theme/base.css`, `css/brand.css`, `css/app.css` (in that order) and your module.
 
-### Adding a sync or transfer method
+#### Adding a sync or transfer method
 
 Plugins live in `js/sync/` and are listed in `js/sync/index.js`. A plugin exports `{ id, install(ctx) }`. It adds buttons to the Data panel with `ctx.registerDataAction(...)` and works only with whole snapshots: the open map (`ctx.store.exportText()` / `ctx.store.importData()`) or any map by id (`store.maps`, `store.getMapDoc(id)`, `store.putMapDoc(id, doc)`). Removing a plugin from the list removes the feature, with no other code changes.
 
-### Storage keys
+#### Storage keys
 
 Maps live in **IndexedDB** (database `kanji-nexus`): store `maps` (one record per map: id, name, doc, timestamps) and store `meta` (`workspace`: map order, the open map, deletions for sync). Everything else is in `localStorage`:
 
@@ -244,3 +330,23 @@ Maps live in **IndexedDB** (database `kanji-nexus`): store `maps` (one record pe
 | `kanji_nexus_unsaved` | a map whose save was still in progress when a page closed; replayed into IndexedDB on the next load, then removed |
 | `kanji_nexus_data_v2` | 0.6.0–0.6.2 data; read once to migrate into a map and never written |
 | `kanji_nexus_data_v1` | older data; read once for migration and never written |
+
+### Versions and releases
+
+* **Branches:** work happens on feature branches merged into **`development`**, which collects the next release. Pushes and PRs to `development` run the checks (lint, formatting, unit tests, changelog entry) but never deploy. A release is a PR (or fast-forward) from `development` into **`master`**; every push to `master` builds and deploys to GitHub Pages.
+
+* **App version:** semver, in `site/js/core/version.js`. To release, bump `APP_VERSION` and add a `## [x.y.z]` entry to [CHANGELOG.md](CHANGELOG.md). CI refuses to deploy a version that has no changelog entry.
+* **Build id:** at deploy, `bh static stamp` (from build-helpers) stamps the commit hash and date. The app shows both at the bottom of the 💾 Data panel and the ⋯ sheet (e.g. `v0.5.0 · build e9a6960 · 2026-11-24`). The first time a device opens a new version, it shows an "Updated to vX.Y.Z" notice linking to the changelog.
+* **What's live:** `curl -s https://kanjinexus.concatn8.com/ | grep app-version` prints e.g. `0.5.0+e9a6960c1b2d`. In the browser console, `KANJI_NEXUS_VERSION` shows the same.
+* **Cache-proof deploys:** the same script appends `?v=<build>` to every CSS/JS URL and import, so Cloudflare and browser caches can never mix files from two deploys. It also writes the offline precache list into `sw.js`. It only runs on CI's copy of the site; locally everything stays unversioned (`dev build`).
+
+---
+
+## Credits and licence
+
+Kanji Nexus is [MIT licensed](LICENSE). It's part of the [concatn8](https://concatn8.com) family of apps, alongside Reibun, Avalon, Shaberi and Katachi.
+
+- **Dictionary:** [JMdict](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project), property of the Electronic Dictionary Research and Development Group, used under its [licence](https://www.edrdg.org/edrdg/licence.html) (CC BY-SA 4.0), via [jmdict-simplified](https://github.com/scriptin/jmdict-simplified).
+- **Font:** a Latin subset of [Inter](https://rsms.me/inter/) (SIL Open Font License, `site/js/c8/theme/inter-LICENSE.txt`).
+- **Icons:** [Lucide](https://lucide.dev) (ISC).
+- **Bundled libraries:** [d3-force](https://d3js.org/d3-force) (ISC) for layout; [sql.js](https://github.com/sql-js/sql.js) (MIT) and [fzstd](https://github.com/101arrowz/fzstd) (MIT) for Anki import, loaded only when you import.
