@@ -13,11 +13,13 @@ on:
   # Manual runs (Actions tab); they only deploy when run on master
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
+# Read-only by default. Only the deploy job can write to Pages (see below).
 permissions:
   contents: read
-  pages: write
-  id-token: write
+
+# Version of bh (build-helpers) the jobs install.
+env:
+  BH_VERSION: v0.1.2
 
 jobs:
   # Validate the starter data before anything ships
@@ -31,15 +33,25 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false # no dependencies, so there is no go.sum to cache
+      - name: Shared modules are unedited
+        run: tools/check-copy.sh site/js/c8
       - name: Lint data
         run: go run ./tools/kanjinexus lint
       - name: Check data formatting
         run: go run ./tools/kanjinexus fmt -check
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # The pure modules (data model, editing rules, scheduling, kana) and the starter
+      # sample's canonical form, under Node with no dependencies.
+      - name: Unit tests
+        run: node --test tests/*.test.mjs
+      # bh: the shared deploy helpers (github.com/ccn8-caleb/build-helpers).
+      - name: Install bh
+        run: go install github.com/ccn8-caleb/build-helpers/cmd/bh@${{ env.BH_VERSION }}
       - name: Check changelog has the app version
-        run: |
-          ver=$(sed -nE "s/^export const APP_VERSION = '([^']+)';/\1/p" site/js/core/version.js)
-          echo "APP_VERSION=$ver"
-          grep -q "^## \[$ver\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no '## [$ver]' entry"; exit 1; }
+        run: bh static version-check
 
   # Package site/ as the Pages artifact
   build:
@@ -67,10 +79,13 @@ jobs:
           gh release download --repo scriptin/jmdict-simplified --pattern 'jmdict-eng-[0-9]*.json.tgz' --dir "$RUNNER_TEMP/jmdict"
           tar -xzf "$RUNNER_TEMP"/jmdict/*.tgz -C "$RUNNER_TEMP/jmdict"
           go run ./tools/kanjinexus dict build "$RUNNER_TEMP"/jmdict/jmdict-eng-*.json site/dict
+      # bh: the shared deploy helpers (github.com/ccn8-caleb/build-helpers).
+      - name: Install bh
+        run: go install github.com/ccn8-caleb/build-helpers/cmd/bh@${{ env.BH_VERSION }}
       # Versioned asset URLs (so Cloudflare/browsers never mix two deploys) and the
-      # service worker's version + offline precache list. See tools/stamp-deploy.sh.
+      # service worker's version + offline precache list. See `bh static stamp --help`.
       - name: Stamp deploy
-        run: tools/stamp-deploy.sh site "${GITHUB_SHA::12}"
+        run: bh static stamp site "${GITHUB_SHA::12}" -x dict -x js/import/vendor
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
@@ -82,6 +97,9 @@ jobs:
   # "Re-run failed jobs" retries only this job without uploading a duplicate.
   deploy:
     needs: build
+    permissions:
+      pages: write
+      id-token: write
     # One deployment at a time; never cancel one that's in progress.
     concurrency:
       group: pages

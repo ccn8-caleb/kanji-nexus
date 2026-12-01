@@ -2,10 +2,10 @@
 // and pointer interaction (pan, pinch zoom, wheel zoom, node drag, tap).
 
 import { LINK_TYPES } from '../../core/constants.js';
-import { escapeHtml, fold, joinReadings } from '../../core/util.js';
+import { escapeHtml, fold, joinReadings } from '../../c8/web-core/util.js';
 import { getPos, setPos } from './layout.js';
-import { icon } from '../../core/icons.js';
-import { isCompact } from '../../core/ui.js';
+import { icon } from '../../c8/web-core/icons.js';
+import { isCompact } from '../../c8/web-core/ui.js';
 
 const MIN_SCALE = 0.2;
 const MAX_SCALE = 2.8;

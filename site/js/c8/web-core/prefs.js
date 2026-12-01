@@ -4,8 +4,27 @@
 //   <button data-ja="追加" data-en="Add">            -> textContent
 //   <input data-placeholder-ja="…" data-placeholder-en="…">
 // Dynamic text uses t('日本語', 'English').
+//
+// Storage keys, the default language and the browser-chrome colours come from the
+// app's own ../config.js (see README, "Adding the modules to an app").
 
-import { STORAGE_KEYS } from './constants.js';
+import config from '../config.js';
+
+// Fail on load, not later in some page, when the app's config is incomplete.
+if (
+  typeof config.storagePrefix !== 'string' ||
+  !config.storagePrefix ||
+  !['ja', 'en'].includes(config.defaultLang) ||
+  !config.themeColor?.light ||
+  !config.themeColor?.dark
+) {
+  throw new Error('[c8 prefs] config.js needs storagePrefix, defaultLang (ja|en) and themeColor.light/dark');
+}
+
+const STORAGE_KEYS = {
+  LANG: `${config.storagePrefix}_lang`,
+  THEME: `${config.storagePrefix}_theme`,
+};
 
 const listeners = new Set();
 const read = (key, allowed, fallback) => {
@@ -17,7 +36,7 @@ const read = (key, allowed, fallback) => {
   }
 };
 
-let lang = read(STORAGE_KEYS.LANG, ['ja', 'en'], 'ja');
+let lang = read(STORAGE_KEYS.LANG, ['ja', 'en'], config.defaultLang);
 let theme = read(STORAGE_KEYS.THEME, ['light', 'dark'], 'light');
 
 export const getLang = () => lang;
@@ -44,7 +63,7 @@ function applyToDocument() {
   // Browser chrome / status bar colour follows the app theme, not just the OS setting.
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
     m.removeAttribute('media');
-    m.content = theme === 'dark' ? '#0f172a' : '#ffffff';
+    m.content = config.themeColor[theme];
   });
   applyStaticText();
 }

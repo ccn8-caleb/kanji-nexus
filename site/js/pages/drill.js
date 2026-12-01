@@ -5,12 +5,12 @@
 // page — "View in map", another tab, the app being closed — never loses it. It lasts
 // until it is finished, restarted, or the filters change.
 
-import { icon } from '../core/icons.js';
+import { icon } from '../c8/web-core/icons.js';
 import { GRAMMAR_TAGS, LINK_TYPES, dictionaryLinks } from '../core/constants.js';
-import { escapeHtml, isKanji, joinReadings } from '../core/util.js';
+import { escapeHtml, isKanji, joinReadings } from '../c8/web-core/util.js';
 import { loadSrs, saveSrs, resetSrs, onSrsChange, freshRecord, nextSm2 } from '../core/srs.js';
-import { t, tr, onPrefsChange, applyStaticText } from '../core/prefs.js';
-import { isTyping, isCompact, onCompactChange } from '../core/ui.js';
+import { t, tr, onPrefsChange, applyStaticText } from '../c8/web-core/prefs.js';
+import { isTyping, isCompact, onCompactChange } from '../c8/web-core/ui.js';
 import { initPage, navigate, openInMap, DRILL_SESSION_KEY } from '../core/hub.js';
 import { buildGraph } from '../core/graph.js';
 import { examplesHtml } from '../core/examples.js';

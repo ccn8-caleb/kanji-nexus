@@ -1,13 +1,13 @@
 // Inspector side panel (bottom sheet on mobile) for the selected kanji or word.
 
 import { GRAMMAR_TAGS, LINK_TYPES, PALETTE, DEFAULT_COLORS, dictionaryLinks } from '../../core/constants.js';
-import { escapeHtml, extractKanji, fold, joinReadings, splitReadings } from '../../core/util.js';
+import { escapeHtml, extractKanji, fold, joinReadings, splitReadings } from '../../c8/web-core/util.js';
 import { kanjiId, wordId } from '../../core/graph.js';
 import { remapSrs } from '../../core/srs.js';
 import * as ops from '../../core/ops.js';
-import { t, tr } from '../../core/prefs.js';
-import { toast, bindImeField, bindSwipe, isCompact, isTouch } from '../../core/ui.js';
-import { icon } from '../../core/icons.js';
+import { t, tr } from '../../c8/web-core/prefs.js';
+import { toast, bindImeField, bindSwipe, isCompact, isTouch } from '../../c8/web-core/ui.js';
+import { icon } from '../../c8/web-core/icons.js';
 import { attachKanaInput } from '../../core/kana.js';
 import { settle, getPos } from './layout.js';
 import { examplesHtml } from '../../core/examples.js';

@@ -11,7 +11,7 @@
 
 import { buildGraph } from '../core/graph.js';
 import * as ops from '../core/ops.js';
-import { extractKanji, labelOf, toHiragana } from '../core/util.js';
+import { extractKanji, labelOf, toHiragana } from '../c8/web-core/util.js';
 import { looksLikeSentence, wordsInSentence, addExample } from '../core/examples.js';
 import { pickReading } from '../import/anki-parse.js';
 

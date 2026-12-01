@@ -4,10 +4,10 @@
 // is shared by spelling, so the same word in two maps is one card.
 
 import { store } from './store.js';
-import { t } from './prefs.js';
-import { escapeHtml } from './util.js';
-import { icon } from './icons.js';
-import { toast, openModal, closeModal, toggleMenu } from './ui.js';
+import { t } from '../c8/web-core/prefs.js';
+import { escapeHtml } from '../c8/web-core/util.js';
+import { icon } from '../c8/web-core/icons.js';
+import { toast, openModal, closeModal, toggleMenu } from '../c8/web-core/ui.js';
 import { BUILD } from './version.js';
 import { bundleText } from './schema.js';
 

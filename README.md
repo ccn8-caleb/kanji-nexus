@@ -140,6 +140,12 @@ The starter sample lives in four files in `site/data/`. Backups and transfer lin
 * **Layout is disposable.** Entries missing from `layout.json` are placed automatically next to their kanji. Delete the file's contents (`{"kanji":{},"words":{}}`) and the map tidies itself. A position with a third value, `[x, y, 1]`, is **pinned**: automatic layout never moves it (dragging a node in the app pins it).
 * Tags: `suru`, `intransitive`, `transitive`, `na-adj`, `i-adj`, `adverb`, `kana`. Link types: `related`, `antonym`, `synonym`, `derivative`, `lookalike`. Both lists are defined in `site/js/core/constants.js`.
 
+### Tests
+
+```bash
+node --test tests/*.test.mjs    # pure modules and the starter sample's canonical form
+```
+
 ### Maintenance tool (Go)
 
 ```bash
@@ -157,10 +163,10 @@ To update the starter sample from the app: edit it in the browser, then **💾 D
 
 ## Versions & deploys
 
-* **Branches:** work happens on feature branches merged into **`development`**, which collects the next release. Pushes and PRs to `development` run the checks (lint, formatting, changelog entry) but never deploy. A release is a PR (or fast-forward) from `development` into **`master`**; every push to `master` builds and deploys to GitHub Pages.
+* **Branches:** work happens on feature branches merged into **`development`**, which collects the next release. Pushes and PRs to `development` run the checks (lint, formatting, unit tests, changelog entry) but never deploy. A release is a PR (or fast-forward) from `development` into **`master`**; every push to `master` builds and deploys to GitHub Pages.
 
 * **App version:** semver, in `site/js/core/version.js`. To release, bump `APP_VERSION` and add a `## [x.y.z]` entry to [CHANGELOG.md](CHANGELOG.md). CI refuses to deploy a version that has no changelog entry.
-* **Build id:** at deploy, `tools/stamp-deploy.sh` stamps the commit hash and date. The app shows both at the bottom of the 💾 Data panel and the ⋯ sheet (e.g. `v0.5.0 · build e9a6960 · 2026-11-24`). The first time a device opens a new version, it shows an "Updated to vX.Y.Z" notice linking to the changelog.
+* **Build id:** at deploy, `bh static stamp` (from build-helpers) stamps the commit hash and date. The app shows both at the bottom of the 💾 Data panel and the ⋯ sheet (e.g. `v0.5.0 · build e9a6960 · 2026-11-24`). The first time a device opens a new version, it shows an "Updated to vX.Y.Z" notice linking to the changelog.
 * **What's live:** `curl -s https://kanjinexus.concatn8.com/ | grep app-version` prints e.g. `0.5.0+e9a6960c1b2d`. In the browser console, `KANJI_NEXUS_VERSION` shows the same.
 * **Cache-proof deploys:** the same script appends `?v=<build>` to every CSS/JS URL and import, so Cloudflare and browser caches can never mix files from two deploys. It also writes the offline precache list into `sw.js`. It only runs on CI's copy of the site; locally everything stays unversioned (`dev build`).
 
@@ -184,13 +190,15 @@ site/
     maps-ui.js     map switcher, Manage maps dialog, downloads
     examples.js    example sentences: normalise, highlight, attach to the words a sentence contains
     srs.js         SM-2 scheduling and progress storage
-    prefs.js       language + theme (shared across pages and tabs)
-    ui.js          toast/snackbar, modals & bottom sheets, popover/context menus, layout modes, tooltips
-    icons.js       the app's icon set (Lucide, ISC) as inline SVG
     kana.js        reading fields: romaji → kana, hiragana/katakana, double space → ・
     ime.js         reading capture from IME composition, Enter-to-next-field
-    pwa.js         service-worker registration, install prompt
     hub.js         page shell: nav, header controls, Data panel, deep links
+  js/c8/           shared concatn8 modules, copied from a ccn8-caleb/concatn8-modules
+                   release; never edit them here (CI checks, tools/check-copy.sh)
+    web-core/      prefs.js (language + theme), ui.js (toasts, modals, sheets, menus,
+                   tooltips), icons.js (Lucide, ISC), pwa.js (service worker, install), util.js
+    config.js      Kanji Nexus's settings for them: storage prefix, default language,
+                   theme colours, service worker
   js/pages/        stats.js, drill.js, map/{main,canvas,inspector,layout}.js
   js/sync/         transfer/sync plugins (see below); config.js holds the Google client ID
   js/cleanup/      Clean up this map: scan.js (pure: find issues, apply fixes), ui.js (dialog)
@@ -198,7 +206,6 @@ site/
                    scheduling → SRS), anki-worker.js (zip + zstd + SQLite off the main thread),
                    vendor/ (sql.js, fzstd; cached on first use, not precached)
 tools/kanjinexus/  Go CLI for site/data
-tools/stamp-deploy.sh  deploy-time versioning (asset URLs, build stamp, service worker)
 ```
 
 Some rules the code follows:

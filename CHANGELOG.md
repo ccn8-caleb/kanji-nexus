@@ -7,6 +7,20 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
+## [0.6.8] — 2026-12-01 — Shared web core
+
+### Changed
+
+- **Shared code:** language and theme preferences, toasts and dialogs, icons, the install
+  prompt and service worker, and small helpers now come from concatn8-modules (web-core
+  0.1.0, copied into `site/js/c8/`), the same code Reibun, Avalon and Shaberi use.
+  Nothing changes on screen, and your language and theme choices carry over.
+
+### Build
+
+- Deploys are stamped by `bh static stamp` from build-helpers 0.1.2 instead of this
+  repository's own `tools/stamp-deploy.sh`, which is gone. The deployed files are the same.
+
 ## [0.6.7] — 2026-11-29 — concatn8 app picker
 
 ### Added

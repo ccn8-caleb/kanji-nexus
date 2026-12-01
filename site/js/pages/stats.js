@@ -1,11 +1,11 @@
 // Stats & Index page: KPIs, top kanji hubs, tag/link breakdowns, and a searchable
 // gojūon / cluster index. Read-only view over the shared graph.
 
-import { icon } from '../core/icons.js';
+import { icon } from '../c8/web-core/icons.js';
 import { GRAMMAR_TAGS, LINK_TYPES, KANA_ROWS } from '../core/constants.js';
-import { escapeHtml, toHiragana, fold, joinReadings } from '../core/util.js';
-import { t, tr, onPrefsChange } from '../core/prefs.js';
-import { bindImeField } from '../core/ui.js';
+import { escapeHtml, toHiragana, fold, joinReadings } from '../c8/web-core/util.js';
+import { t, tr, onPrefsChange } from '../c8/web-core/prefs.js';
+import { bindImeField } from '../c8/web-core/ui.js';
 import { initPage, openInMap } from '../core/hub.js';
 
 const $ = (id) => document.getElementById(id);

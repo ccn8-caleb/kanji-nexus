@@ -4,6 +4,10 @@
 // deploy, offline you get the last copy cached. Install prompts are offered from the
 // ⋯ sheet when the browser supports them (Chrome/Edge/Android); iOS uses Share → Add
 // to Home Screen.
+//
+// The service worker's URL comes from the app's ../config.js.
+
+import config from '../config.js';
 
 let deferredPrompt = null;
 const listeners = new Set();
@@ -30,6 +34,5 @@ export async function promptInstall() {
 
 export function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-  // Resolved against this module so it works from any page in site/.
-  navigator.serviceWorker.register(new URL('../../sw.js', import.meta.url)).catch((err) => console.warn('[pwa] service worker failed', err));
+  navigator.serviceWorker.register(config.serviceWorker).catch((err) => console.warn('[pwa] service worker failed', err));
 }

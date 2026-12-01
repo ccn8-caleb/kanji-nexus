@@ -7,7 +7,7 @@
 //     notes: [{ id, mid, did, flds }], sched: { [noteId]: card } }
 
 import { addWord, addKanji } from '../core/ops.js';
-import { toHiragana, toKatakana, extractKanji, labelOf } from '../core/util.js';
+import { toHiragana, toKatakana, extractKanji, labelOf } from '../c8/web-core/util.js';
 import { addExample, wordsInSentence, looksLikeSentence } from '../core/examples.js';
 
 // ---------------------------------------------------------------------------

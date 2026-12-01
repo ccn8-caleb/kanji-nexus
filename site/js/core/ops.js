@@ -5,7 +5,7 @@
 // object (or nothing). They never touch the DOM or storage.
 
 import { LINK_TYPES } from './constants.js';
-import { extractKanji, labelOf, hasKana, toKatakana, toHiragana } from './util.js';
+import { extractKanji, labelOf, hasKana, toKatakana, toHiragana } from '../c8/web-core/util.js';
 import { orderPair, linkKey } from './schema.js';
 
 // ---------------------------------------------------------------------------

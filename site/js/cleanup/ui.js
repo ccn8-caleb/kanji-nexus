@@ -3,10 +3,10 @@
 // and applies the checked ones as one undoable edit. Nothing changes before Apply.
 
 import { store } from '../core/store.js';
-import { t } from '../core/prefs.js';
-import { escapeHtml, labelOf } from '../core/util.js';
-import { icon } from '../core/icons.js';
-import { toast, openModal, closeModal } from '../core/ui.js';
+import { t } from '../c8/web-core/prefs.js';
+import { escapeHtml, labelOf } from '../c8/web-core/util.js';
+import { icon } from '../c8/web-core/icons.js';
+import { toast, openModal, closeModal } from '../c8/web-core/ui.js';
 import { lookup, meaningText, tagsFor } from '../core/dict.js';
 import { scan, apply } from './scan.js';
 
