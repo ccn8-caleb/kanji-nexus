@@ -15,7 +15,7 @@ import { toast, openModal, closeModal } from '../c8/web-core/ui.js';
 import { BUILD } from '../core/version.js';
 import { emptyDoc } from '../core/schema.js';
 import { loadSrs, saveSrs, moreAdvanced } from '../core/srs.js';
-import { lookup, pickEntry, meaningText, tagsFor } from '../core/dict.js';
+import { lookup, pickEntry, meaningText, tagsFor } from '../c8/japanese/dict.js';
 import { tidyAsync } from '../pages/map/layout.js';
 import { parseText, guessMapping, noteToEntry, schedToSrs, applyEntries } from './anki-parse.js';
 

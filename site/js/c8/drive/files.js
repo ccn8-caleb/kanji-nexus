@@ -1,12 +1,9 @@
-// Minimal Drive REST v3 client for one JSON file in the hidden appDataFolder.
+// Minimal Drive REST v3 client for JSON files in the hidden appDataFolder. File names
+// are the app's own. Taken from Kanji Nexus 0.6.9.
 // The folder is private to this app: invisible in the Drive UI and to other apps.
 
 const API = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
-export const LEGACY_FILE = 'kanji-nexus.json'; // 0.6.0–0.6.2: the single synced map
-export const INDEX_FILE = 'kanji-nexus-index.json'; // list of maps → files
-export const mapFileName = (id) => `kanji-nexus-map-${id}.json`;
-export const SRS_FILE = 'kanji-nexus-srs.json'; // drill progress (all maps)
 const META_FIELDS = 'id,version,modifiedTime';
 
 export class TokenExpiredError extends Error {}
@@ -27,7 +24,8 @@ async function call(token, url, options = {}) {
 
 // Newest file with this name (two devices connecting at once could create two).
 export async function findFile(token, name) {
-  const q = encodeURIComponent(`name = '${name}' and trashed = false`);
+  const quoted = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  const q = encodeURIComponent(`name = '${quoted}' and trashed = false`);
   const res = await call(token, `${API}?spaces=appDataFolder&q=${q}&orderBy=modifiedTime desc&pageSize=10&fields=files(${META_FIELDS})`);
   return (await res.json()).files?.[0] || null;
 }
@@ -44,7 +42,7 @@ export async function download(token, id) {
 }
 
 export async function create(token, text, name) {
-  const boundary = `kanji-nexus-${Math.random().toString(36).slice(2)}`;
+  const boundary = `c8-${Math.random().toString(36).slice(2)}`;
   const body =
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
     JSON.stringify({ name, parents: ['appDataFolder'], mimeType: 'application/json' }) +

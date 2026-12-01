@@ -1,7 +1,7 @@
 // Reading fields: romaji typed on any keyboard becomes kana.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { romajiToHiragana, formatReading } from '../site/js/core/kana.js';
+import { romajiToHiragana, formatReading } from '../site/js/c8/japanese/kana.js';
 import { stripHtml, parseFurigana, hasFurigana } from '../site/js/import/anki-parse.js';
 
 test('romaji to hiragana, including small tsu and a final n', () => {

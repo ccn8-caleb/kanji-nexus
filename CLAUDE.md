@@ -1,15 +1,15 @@
 # Kanji Nexus — notes for agents
 
 Static, no-build PWA (vanilla ES modules in `site/`). It's the original of the
-concatn8 Japanese apps: Reibun, Avalon and Shaberi copied `site/js/core/` and
-`site/sw.js` from here. When changing
-shared pieces (hub, kana, ime, dict, sw.js), check whether the same
-change belongs in those apps too.
+concatn8 Japanese apps: Reibun, Avalon and Shaberi copied `site/js/core/` from here.
+When changing what's left of it that they share, check whether the same change belongs
+in those apps too. The page shell and the service worker are now shared modules (below).
 
 `site/js/c8/` is a copy of a ccn8-caleb/concatn8-modules release (web-core: util, pwa,
-prefs, ui, icons; theme: the shared CSS and font). **Never edit it here**: change the module there, release it, and copy
+prefs, ui, icons; theme: the shared CSS and font; japanese: kana, ime, dict; drive: auth, files, sync; shell: the page shell hub.js; sw: the service worker core). **Never edit it here**: change the module there, release it, and copy
 it in with that repository's `tools/vendor.sh site/js/c8`; CI fails on an edited copy
-(`tools/check-copy.sh`). `site/js/c8/config.js` is Kanji Nexus's own settings for them, and
+(`tools/check-copy.sh`). `site/js/c8/config.js` is Kanji Nexus's own settings for them (including the nav's pages
+and the credits under the version), and
 `site/css/brand.css` its colours in the family theme (accent and header stripe; see the
 theme reference in concatn8-modules). Styles only Kanji Nexus uses go in
 `site/css/app.css` or the page's own stylesheet.

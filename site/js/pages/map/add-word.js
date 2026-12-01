@@ -16,9 +16,9 @@ import { kanjiId, wordId } from '../../core/graph.js';
 import * as ops from '../../core/ops.js';
 import { t, tr } from '../../c8/web-core/prefs.js';
 import { openModal, onModalClose, bindImeField } from '../../c8/web-core/ui.js';
-import { trackImeReading } from '../../core/ime.js';
-import { attachKanaInput } from '../../core/kana.js';
-import { lookup, pickEntry, meaningText, tagsFor, DICT_CREDIT } from '../../core/dict.js';
+import { trackImeReading } from '../../c8/japanese/ime.js';
+import { attachKanaInput } from '../../c8/japanese/kana.js';
+import { lookup, pickEntry, meaningText, tagsFor, DICT_CREDIT } from '../../c8/japanese/dict.js';
 import { settle, findFreeSpot, setPos } from './layout.js';
 
 const $ = (id) => document.getElementById(id);
