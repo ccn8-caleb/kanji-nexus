@@ -7,9 +7,9 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
-## [0.6.10] — 2026-12-01 — Shared Japanese text
+## [0.6.10] — 2026-12-01 — Shared Japanese text and Drive sign-in
 
-Nothing changes on screen. The add-word form, the inspector, the Anki import and Clean up this map now use the shared Japanese text module.
+Nothing changes on screen, and Google Drive stays connected. The add-word form, the inspector, the Anki import and Clean up this map now use the shared Japanese text module, and Google Drive sync uses the shared Drive module.
 
 ### Changed
 
@@ -17,6 +17,12 @@ Nothing changes on screen. The add-word form, the inspector, the Anki import and
   module, copied into `site/js/c8/japanese/`.
 - `site/js/c8/config.js` says where the dictionary shards are (`dict.url`, `site/dict/`)
   and versions them with the build id (`dict.version`).
+- Google sign-in, the Drive file calls and the sync decision (`sync/google-drive/auth.js`,
+  `drive.js`, `logic.js`) moved to concatn8-modules 0.1.3's `drive` module, in
+  `site/js/c8/drive/`. The sync plugin itself (which files, merging, the Data panel) stays
+  in `sync/google-drive/index.js`.
+- The Google client ID moved from `site/js/sync/config.js` to `site/js/c8/config.js`
+  (`drive.clientId`). The sign-in token keeps its key, `kanji_nexus_gdrive_token`.
 
 ## [0.6.9] — 2026-12-01 — Family theme
 

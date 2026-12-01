@@ -7,7 +7,7 @@ shared pieces (hub, sw.js), check whether the same
 change belongs in those apps too.
 
 `site/js/c8/` is a copy of a ccn8-caleb/concatn8-modules release (web-core: util, pwa,
-prefs, ui, icons; theme: the shared CSS and font; japanese: kana, ime, dict). **Never edit it here**: change the module there, release it, and copy
+prefs, ui, icons; theme: the shared CSS and font; japanese: kana, ime, dict; drive: auth, files, sync). **Never edit it here**: change the module there, release it, and copy
 it in with that repository's `tools/vendor.sh site/js/c8`; CI fails on an edited copy
 (`tools/check-copy.sh`). `site/js/c8/config.js` is Kanji Nexus's own settings for them, and
 `site/css/brand.css` its colours in the family theme (accent and header stripe; see the

@@ -151,7 +151,7 @@ Data from earlier versions moves into a map called **マイマップ** on first 
 1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable the **Google Drive API**.
 2. Configure the OAuth consent screen: set the app name and support email, add the scope `https://www.googleapis.com/auth/drive.appdata`, and publish the app. While it is in *Testing*, only listed test users can sign in. `drive.appdata` is a non-sensitive scope, so only Google's basic app verification applies.
 3. Create an **OAuth client ID** of type *Web application*. Under **Authorized JavaScript origins**, list every origin you serve from, e.g. `https://kanjinexus.concatn8.com` and `http://localhost:8000`.
-4. Put the client ID in `site/js/sync/config.js` and deploy. Client IDs are public by design.
+4. Put the client ID in `site/js/c8/config.js` (`drive.clientId`) and deploy. Client IDs are public by design.
 
 Google sign-in only works on HTTPS (or `localhost`). On a plain-`http://` page the panel offers to reopen the site over HTTPS, and you should enable **Enforce HTTPS** in the repo's Pages settings.
 
@@ -284,10 +284,12 @@ site/
                    tooltips), icons.js (Lucide, ISC), pwa.js (service worker, install), util.js
     japanese/      kana.js (romaji → kana in reading fields), ime.js (reading from IME
                    composition, Enter-to-next-field), dict.js (JMdict lookups)
+    drive/         auth.js (Google sign-in), files.js (Drive app-folder files),
+                   sync.js (push/pull/conflict decision)
     config.js      Kanji Nexus's settings for them: storage prefix, default language,
-                   theme colours, service worker, dictionary location
+                   theme colours, service worker, dictionary location, Google client ID
   js/pages/        stats.js, drill.js, map/{main,canvas,inspector,layout}.js
-  js/sync/         transfer/sync plugins (see below); config.js holds the Google client ID
+  js/sync/         transfer/sync plugins (see below)
   js/cleanup/      Clean up this map: scan.js (pure: find issues, apply fixes), ui.js (dialog)
   js/import/       Anki import: anki-ui.js (dialog), anki-parse.js (pure: fields, furigana,
                    scheduling → SRS), anki-worker.js (zip + zstd + SQLite off the main thread),

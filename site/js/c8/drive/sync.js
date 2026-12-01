@@ -1,5 +1,6 @@
-// Pure three-way sync decision. Hashes are of the canonical bundle text, so a
-// version bump on Drive without a content change never looks like an edit.
+// Pure three-way sync decision for apps that keep a whole snapshot on Drive. Hash the
+// app's canonical text (sha256 below), so a version bump on Drive without a content
+// change never looks like an edit. Taken from Kanji Nexus 0.6.9.
 //
 //   localHash   this device's data now
 //   remoteHash  Drive's data now (null: no file on Drive yet)
