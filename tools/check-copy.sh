@@ -16,5 +16,5 @@ sha256sum --check --strict --quiet SHA256SUMS || {
   echo "check-copy: files in $1 differ from the release they claim. Change them in concatn8-modules and copy the new release in." >&2
   exit 1
 }
-extra=$(comm -13 <(awk '{print $2}' SHA256SUMS | sort) <(find . -type f -name '*.js' ! -path ./config.js | sed 's|^\./||' | sort))
+extra=$(comm -13 <(awk '{print $2}' SHA256SUMS | sort) <(find . -type f ! -path ./config.js ! -path ./SHA256SUMS | sed 's|^\./||' | sort))
 [ -z "$extra" ] || { echo "check-copy: files in $1 that no release copied: $extra" >&2; exit 1; }

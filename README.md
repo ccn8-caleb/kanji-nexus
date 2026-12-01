@@ -53,7 +53,7 @@ Typing a new word in the add form looks it up in a built-in **JMdict** dictionar
 * **No server involved.** At deploy time CI downloads the latest [jmdict-simplified](https://github.com/scriptin/jmdict-simplified) release and `kanjinexus dict build` splits it into one small file per first character under `site/dict/` (built only, not committed). The app fetches just the file it needs; files you've used keep working offline.
 * **Local development:** without `site/dict/` the lookup simply stays quiet. To try it locally, download a `jmdict-eng-*.json.tgz` release, extract it, and run `go run ./tools/kanjinexus dict build <jmdict-eng.json> site/dict`.
 
-Fonts & icons: Latin text uses a subset of [Inter](https://rsms.me/inter/) (SIL Open Font License, `site/fonts/inter-LICENSE.txt`); icons are from [Lucide](https://lucide.dev) (ISC).
+Fonts & icons: Latin text uses a subset of [Inter](https://rsms.me/inter/) (SIL Open Font License, `site/js/c8/theme/inter-LICENSE.txt`); icons are from [Lucide](https://lucide.dev) (ISC).
 
 Dictionary data: [JMdict](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project), property of the Electronic Dictionary Research and Development Group, used under its [licence](https://www.edrdg.org/edrdg/licence.html) (CC BY-SA 4.0).
 
@@ -177,7 +177,9 @@ To update the starter sample from the app: edit it in the browser, then **💾 D
 ```
 site/
   index.html  stats.html  drill.html     markup only; each loads one module from js/pages/
-  css/base.css                           theme variables + shared components
+  js/c8/theme/                           concatn8 family theme (tokens, shared components, font); a copied release, never edited here
+  css/brand.css                          Kanji Nexus's colours in that theme
+  css/app.css                            styles several pages share (map switcher, Anki import)
   css/{map,stats,drill}.css              page-specific styles
   data/*.json                            starter sample
   js/core/
@@ -217,7 +219,7 @@ Some rules the code follows:
 ### Adding a page
 
 1. Add `{ id, ja, en, tipJa, tipEn, file, icon }` to `APPS` in `js/core/hub.js`.
-2. Create the HTML with the standard header slots (`#nexus-hub-slot` for navigation, `#nexus-hub-controls` for Data/language/theme), and load `css/base.css` and your module.
+2. Create the HTML with the standard header slots (`#nexus-hub-slot` for navigation, `#nexus-hub-controls` for Data/language/theme), and load `js/c8/theme/tokens.css`, `js/c8/theme/base.css`, `css/brand.css`, `css/app.css` (in that order) and your module.
 
 ### Adding a sync or transfer method
 
