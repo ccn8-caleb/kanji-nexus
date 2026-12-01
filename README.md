@@ -159,15 +159,15 @@ Google sign-in only works on HTTPS (or `localhost`). On a plain-`http://` page t
 
 ## Browsers and PWA
 
-Kanji Nexus is a static site with no build step, written for current browsers. ✅ means checked on the date shown; ❔ means not checked yet, not that it fails.
+Kanji Nexus is a static site with no build step, written for current browsers. Every change runs the browser tests (`tests/browsers.json`) once on its way through development in Chrome, Edge, Chromium, Firefox and WebKit, at desktop size and as an Android phone and an iPhone, and a deploy only goes out when they pass. Real Safari runs weekly. ✅ means checked on the date shown; ❔ means not checked yet, not that it fails. Real phones are checked by hand (the "Testing in browsers" guide in concatn8-modules).
 
 | Browser | Opens and works | Install | Works offline | Last checked |
 | --- | :---: | :---: | :---: | --- |
-| Chrome / Edge, desktop | ✅ | ✅ | ✅ | 2026-12-01, automated (Chromium) |
-| Chrome, Android | ❔ | ❔ | ❔ | |
-| Safari, iPhone and iPad | ❔ | ❔ (Add to Home Screen) | ❔ | |
-| Safari, macOS | ❔ | ❔ | ❔ | |
-| Firefox, desktop | ❔ | not offered by Firefox | ❔ | |
+| Chrome / Edge, desktop | ✅ | ✅ | ✅ | 2026-12-01, automated (Chrome, Edge and Chromium) |
+| Firefox, desktop | ✅ | not offered by Firefox | ✅ | 2026-12-01, automated |
+| Safari, macOS | ✅ | ❔ | ✅ | 2026-12-01, automated in WebKit, Safari's engine. Real Safari: ❔ until the weekly run |
+| Chrome, Android | ✅ | ✅ | ✅ | 2026-12-01, automated on an emulated Pixel 7. A real phone: ❔ |
+| Safari, iPhone and iPad | ✅ | ❔ (Add to Home Screen) | ✅ | 2026-12-01, automated on an emulated iPhone 14 (WebKit). A real phone: ❔ |
 
 **PWA status**
 

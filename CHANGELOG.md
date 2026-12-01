@@ -7,6 +7,27 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
+## [0.6.12] — 2026-12-01 — Browser tests once per change
+
+Nothing changes on screen. The browser tests now run once per change instead of on every pull request and push, which roughly halves their CI minutes: on every push to development, and on master only for code that hasn't already passed them on development, so every release is still tested before it deploys. Pull requests skip them. Takes concatn8-modules 0.1.7's copy of the tests.
+
+## [0.6.11] — 2026-12-01 — Browser tests
+
+Nothing changes on screen. Every push and pull request now checks Kanji Nexus in Chromium, Chrome, Edge, Firefox and WebKit (the engine in Safari), at desktop size and as an Android phone and an iPhone, and a deploy only goes out when they pass. Real Safari runs once a week on macOS.
+
+### Added
+
+- The concatn8 browser tests (concatn8-modules 0.1.6's `browsers` module), copied into
+  `tests/c8/browsers/`, with Kanji Nexus's pages and steps in `tests/browsers.json`. They
+  cover the index, drill and stats pages: the map opens and a kanji opens in the inspector, a drill card flips and takes a rating, and the stats load, and the language switch. Every page must also open offline after one visit, and the manifest must meet the install rules.
+- A `browsers` job in the deploy workflow, which the build needs, and a weekly
+  `safari.yml` for real Safari.
+
+### Changed
+
+- `tools/check-copy.sh` refreshed from concatn8-modules 0.1.6: it ignores the browser
+  tests' installed `node_modules`. CI checks `tests/c8` too.
+
 ## [0.6.10] — 2026-12-01 — Shared Japanese text, Drive sign-in and app shell
 
 Nothing changes on screen, and Google Drive stays connected. The add-word form, the inspector, the Anki import and Clean up this map now use the shared Japanese text module, Google Drive sync uses the shared Drive module, and the header, tab bar, Data panel and offline support use the shared app shell.

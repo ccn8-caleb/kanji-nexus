@@ -35,6 +35,8 @@ jobs:
           cache: false # no dependencies, so there is no go.sum to cache
       - name: Shared modules are unedited
         run: tools/check-copy.sh site/js/c8
+      - name: Browser tests are unedited
+        run: tools/check-copy.sh tests/c8
       - name: Lint data
         run: go run ./tools/kanjinexus lint
       - name: Check data formatting
@@ -53,11 +55,85 @@ jobs:
       - name: Check changelog has the app version
         run: bh static version-check
 
+  # The browser tests run once per change: on every push to development, and on
+  # master only for code that didn't already pass them on development (a commit
+  # pushed straight to master, or a release merged before development's run
+  # finished). Pull requests skip them; manual runs always test. How it decides:
+  # tests/c8/browsers/tested.mjs ("When the tests run" in concatn8-modules' docs).
+  tested:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: tests/c8/browsers
+      - name: Already tested on development?
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tests/c8/browsers/tested.mjs
+
+  # The concatn8 browser tests (tests/c8/browsers, a copied concatn8-modules release;
+  # settings in tests/browsers.json) on the site as it deploys: Chromium, Chrome,
+  # Edge, Firefox and WebKit, plus an Android and an iPhone size. Pages open without
+  # errors, their main actions work, every page works offline, and the app installs.
+  # The table lands on the run's summary page.
+  browsers:
+    needs: tested
+    if: needs.tested.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install bh
+        run: go install github.com/ccn8-caleb/build-helpers/cmd/bh@${{ env.BH_VERSION }}
+      # A stamped copy, as the build job makes it, so the offline test checks the
+      # real precache.
+      - name: Stamp a copy of the site
+        run: |
+          cp -r site "$RUNNER_TEMP/site"
+          bh static stamp "$RUNNER_TEMP/site" "${GITHUB_SHA::12}" -x dict -x js/import/vendor
+      # Chrome and Edge come with the runner image; Playwright brings its own
+      # Chromium, Firefox and WebKit.
+      - name: Install Playwright
+        run: |
+          npm install --prefix tests/c8/browsers --no-package-lock --no-audit --no-fund
+          tests/c8/browsers/node_modules/.bin/playwright install --with-deps chromium firefox webkit
+      - name: Browser tests
+        env:
+          C8_SITE: ${{ runner.temp }}/site
+        run: tests/c8/browsers/node_modules/.bin/playwright test -c tests/c8/browsers/playwright.config.mjs
+      - name: Results table
+        if: always()
+        run: node tests/c8/browsers/summary.mjs
+      - name: Keep failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-test-results
+          path: browser-test-results/
+          retention-days: 14
+
   # Package site/ as the Pages artifact
   build:
-    needs: lint
+    needs: [lint, browsers]
     # Only master is ever built and deployed; development and PRs stop after lint.
-    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    if: ${{ !cancelled() && !failure() && github.ref == 'refs/heads/master' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

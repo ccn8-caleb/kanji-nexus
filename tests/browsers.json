@@ -1,0 +1,33 @@
+{
+  "site": "site",
+  "pages": [
+    {
+      "path": "index.html",
+      "ready": "#nodes-layer .node-primary",
+      "steps": [
+        { "click": "#nodes-layer .node-primary" },
+        { "see": "#inspector-panel.open" },
+        { "click": "#btn-close-inspector" },
+        { "click": "[data-set-lang='en']", "only": "desktop" },
+        { "click": "#hub-tab-more", "only": "phone" },
+        { "click": "[data-more='en']", "only": "phone" },
+        { "see": "html[lang='en']" }
+      ]
+    },
+    {
+      "path": "drill.html",
+      "ready": ".flashcard",
+      "steps": [
+        { "click": ".reveal-btn-full" },
+        { "see": ".rate-btn", "min": 4 },
+        { "click": ".rate-good" },
+        { "see": ".reveal-btn-full" }
+      ]
+    },
+    {
+      "path": "stats.html",
+      "ready": ".kpi-card",
+      "steps": [{ "see": ".kpi-card", "min": 4 }]
+    }
+  ]
+}
