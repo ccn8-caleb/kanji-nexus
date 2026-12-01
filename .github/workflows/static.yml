@@ -17,6 +17,10 @@ on:
 permissions:
   contents: read
 
+# Version of bh (build-helpers) the jobs install.
+env:
+  BH_VERSION: v0.1.2
+
 jobs:
   # Validate the starter data before anything ships
   lint:
@@ -43,11 +47,11 @@ jobs:
       # sample's canonical form, under Node with no dependencies.
       - name: Unit tests
         run: node --test tests/*.test.mjs
+      # bh: the shared deploy helpers (github.com/ccn8-caleb/build-helpers).
+      - name: Install bh
+        run: go install github.com/ccn8-caleb/build-helpers/cmd/bh@${{ env.BH_VERSION }}
       - name: Check changelog has the app version
-        run: |
-          ver=$(sed -nE "s/^export const APP_VERSION = '([^']+)';/\1/p" site/js/core/version.js)
-          echo "APP_VERSION=$ver"
-          grep -q "^## \[$ver\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no '## [$ver]' entry"; exit 1; }
+        run: bh static version-check
 
   # Package site/ as the Pages artifact
   build:
@@ -75,10 +79,13 @@ jobs:
           gh release download --repo scriptin/jmdict-simplified --pattern 'jmdict-eng-[0-9]*.json.tgz' --dir "$RUNNER_TEMP/jmdict"
           tar -xzf "$RUNNER_TEMP"/jmdict/*.tgz -C "$RUNNER_TEMP/jmdict"
           go run ./tools/kanjinexus dict build "$RUNNER_TEMP"/jmdict/jmdict-eng-*.json site/dict
+      # bh: the shared deploy helpers (github.com/ccn8-caleb/build-helpers).
+      - name: Install bh
+        run: go install github.com/ccn8-caleb/build-helpers/cmd/bh@${{ env.BH_VERSION }}
       # Versioned asset URLs (so Cloudflare/browsers never mix two deploys) and the
-      # service worker's version + offline precache list. See tools/stamp-deploy.sh.
+      # service worker's version + offline precache list. See `bh static stamp --help`.
       - name: Stamp deploy
-        run: tools/stamp-deploy.sh site "${GITHUB_SHA::12}"
+        run: bh static stamp site "${GITHUB_SHA::12}" -x dict -x js/import/vendor
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:

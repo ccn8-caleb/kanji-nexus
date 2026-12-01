@@ -3,7 +3,7 @@
 // APP_VERSION: bump the patch number for every release (0.6.1, 0.6.2, …), and add a
 //   matching "## [x.y.z]" entry to CHANGELOG.md — CI fails without one. The minor
 //   number only moves for a milestone you choose to call out.
-// BUILD / BUILD_DATE: stamped by tools/stamp-deploy.sh at deploy time
+// BUILD / BUILD_DATE: stamped by `bh static stamp` (CI) at deploy time
 //   (commit hash and UTC date). They stay 'dev' / '' when running locally.
 
 export const APP_VERSION = '0.6.8';
