@@ -1,0 +1,34 @@
+# Kanji Nexus — notes for agents
+
+Static, no-build PWA (vanilla ES modules in `site/`). It's the original of the
+concatn8 Japanese apps: Reibun, Avalon and Shaberi copied `site/js/core/`,
+`site/css/base.css`, `site/sw.js` and `tools/stamp-deploy.sh` from here. When changing
+shared pieces (hub, prefs, ui, icons, kana, ime, dict, sw.js, stamp-deploy.sh), check
+whether the same change belongs in those apps too.
+
+Also follow the AI build rules in the private repository `ccn8-caleb/org-philosophy`
+(`ai-build-rules.md`); its `docs/project-conventions.md` holds the branch, version and
+changelog conventions this repository shares with the other concatn8 projects. If this
+session can't read that repository, say so before starting.
+
+- Code layout, data format, storage keys, and how to add a page or a sync method:
+  [README.md](README.md#code-layout). Keep it current in the same change.
+- Pages read data from `store.graph` and change it only through
+  `store.edit((doc) => ops.…)`, which gives undo, persistence and cross-tab sync.
+  Don't write to the doc any other way.
+- Tooling is Go (`tools/kanjinexus`), stdlib only. Run `gofmt` and `go vet`. CI runs
+  `go run ./tools/kanjinexus lint` and `fmt -check`; run both after touching
+  `site/data`. The Go formatter and the app's serializer must produce identical bytes.
+- There are no unit tests yet. Pure modules (`schema.js`, `graph.js`, `ops.js`,
+  `srs.js`, `kana.js`, `cleanup/scan.js`, `import/anki-parse.js`) are where they
+  should start, under Node (`node --test`), as in Reibun.
+- Run locally: `docker compose up -d` → http://localhost:8888.
+- Versioning: patch bump per release in `site/js/core/version.js` plus a
+  `## [x.y.z] — YYYY-MM-DD — Title` entry in CHANGELOG.md (CI enforces). Minor bumps
+  only when the user calls a milestone.
+- Branches: feature → `development` (checks only) → `master` (deploys).
+- `site/js/core/concatn8-apps.js` (the concatn8 app picker) is a bundled fallback. The
+  copy that counts is hosted on concatn8.com (`static/shared/concatn8-apps.js`) and
+  loaded at runtime, so picker changes go there (bump `C8_REVISION`), not here. Refresh
+  this copy from it at releases. Bump `C8_PICKER_API` only for changes to how apps call
+  it.
