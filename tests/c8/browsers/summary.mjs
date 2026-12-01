@@ -31,8 +31,10 @@ function walk(suite) {
       else if (t.status === 'flaky') outcome = 'flaky';
       else if (t.expectedStatus === 'failed') outcome = 'known';
       else outcome = 'passed';
-      const msg = last?.error?.message?.split('\n').find((l) => l.trim()) || '';
-      add(t.projectName, column(spec.title), { title: spec.title, outcome, note: known?.description || msg.replace(/\u001b\[[0-9;]*m/g, '') });
+      // The first error the page logged, if that's what failed; else the first line.
+      const lines = (last?.error?.message || '').replace(/\u001b\[[0-9;]*m/g, '').split('\n');
+      const msg = (lines.find((l) => /"(console|uncaught): /.test(l)) || lines.find((l) => l.trim()) || '').trim().replace(/^\+\s*"|",?$/g, '');
+      add(t.projectName, column(spec.title), { title: spec.title, outcome, note: known?.description || msg });
     }
   }
   for (const s of suite.suites || []) walk(s);

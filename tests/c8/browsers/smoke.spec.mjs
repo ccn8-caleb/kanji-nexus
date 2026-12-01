@@ -33,11 +33,18 @@ function watchErrors(page, { offline = false } = {}) {
       return false;
     }
   };
-  page.on('pageerror', (err) => keep(String(err)) && errors.push(`uncaught: ${err.message}`));
+  // How each engine words a request that failed: Chromium, Firefox, WebKit.
+  const NET = /Failed to load resource|ERR_INTERNET_DISCONNECTED|ERR_TUNNEL|Failed to fetch|NetworkError|network|Load failed|XMLHttpRequest cannot load|access control checks|ServiceWorker intercepted the request/i;
+  page.on('pageerror', (err) => {
+    // Offline, a fetch the app makes for something it hasn't cached yet (a large
+    // dictionary loaded on first use) rejects; that's expected there.
+    if (offline && NET.test(String(err))) return;
+    if (keep(String(err))) errors.push(`uncaught: ${err.message}`);
+  });
   page.on('console', (msg) => {
     if (msg.type() !== 'error') return;
     const text = msg.text();
-    const failedLoad = /Failed to load resource|ERR_INTERNET_DISCONNECTED|ERR_TUNNEL|NetworkError|network/i.test(text);
+    const failedLoad = NET.test(text);
     if (failedLoad && (offline || elsewhere(msg.location()?.url || ''))) return;
     if (keep(text)) errors.push(`console: ${text}${msg.location()?.url ? ` (${msg.location().url})` : ''}`);
   });
