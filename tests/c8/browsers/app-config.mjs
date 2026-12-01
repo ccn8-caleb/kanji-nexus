@@ -21,6 +21,7 @@ export function loadConfig(file = process.env.C8_BROWSERS_CONFIG || 'tests/brows
   if (!Array.isArray(app.pages) || !app.pages.length) fail('needs pages: [{ path, ready }]');
   for (const p of app.pages) {
     if (typeof p.path !== 'string' || typeof p.ready !== 'string') fail('every page needs path and ready (a CSS selector that appears once the page has started)');
+    if ('offlineSteps' in p && typeof p.offlineSteps !== 'boolean') fail(`page ${p.path}: offlineSteps is true or false`);
     for (const s of p.steps || []) {
       if (!STEP_KINDS.some((k) => k in s)) fail(`step ${JSON.stringify(s)} needs one of ${STEP_KINDS.join(', ')}`);
     }
