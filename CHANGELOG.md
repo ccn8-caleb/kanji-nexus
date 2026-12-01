@@ -7,9 +7,9 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
-## [0.6.10] — 2026-12-01 — Shared Japanese text and Drive sign-in
+## [0.6.10] — 2026-12-01 — Shared Japanese text, Drive sign-in and app shell
 
-Nothing changes on screen, and Google Drive stays connected. The add-word form, the inspector, the Anki import and Clean up this map now use the shared Japanese text module, and Google Drive sync uses the shared Drive module.
+Nothing changes on screen, and Google Drive stays connected. The add-word form, the inspector, the Anki import and Clean up this map now use the shared Japanese text module, Google Drive sync uses the shared Drive module, and the header, tab bar, Data panel and offline support use the shared app shell.
 
 ### Changed
 
@@ -23,6 +23,13 @@ Nothing changes on screen, and Google Drive stays connected. The add-word form, 
   in `sync/google-drive/index.js`.
 - The Google client ID moved from `site/js/sync/config.js` to `site/js/c8/config.js`
   (`drive.clientId`). The sign-in token keeps its key, `kanji_nexus_gdrive_token`.
+- The page shell (nav, tab bar, ⋯ sheet, Data panel frame, version footer and update
+  notice) moved from `site/js/core/hub.js` to concatn8-modules 0.1.4's `shell` module.
+  The pages, version and credits are `shell` in `site/js/c8/config.js`. `hub.js` keeps
+  deep links, Back to drill, the map switcher, the Data panel's map, backup and reset
+  blocks, the Anki import and the sync plugins.
+- `site/sw.js` uses the shared service worker (concatn8-modules 0.1.4's `sw` module, `js/c8/sw/core.js`) and only
+  names Kanji Nexus's cache.
 
 ## [0.6.9] — 2026-12-01 — Family theme
 

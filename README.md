@@ -174,7 +174,7 @@ Kanji Nexus is a static site with no build step, written for current browsers. �
 | | |
 | --- | --- |
 | **Manifest** | `site/manifest.webmanifest`: standalone display, 192 and 512 px icons plus a maskable one |
-| **Offline** | The service worker (`site/sw.js`) is network-first: online you always get the latest deploy, offline every page keeps working. Each deploy stamps it with the commit and the full file list, so one visit caches the whole app and old caches are cleared on update |
+| **Offline** | The service worker (`site/sw.js`, the shared concatn8 one in `js/c8/sw/core.js`) is network-first: online you always get the latest deploy, offline every page keeps working. Each deploy stamps it with the commit and the full file list, so one visit caches the whole app and old caches are cleared on update |
 | **Install prompt** | ⋯ → **Install app** when the browser offers it (Chrome, Edge, Android). iOS: Share → **Add to Home Screen** |
 | **Updates** | The first launch of a new version shows "Updated to vX.Y.Z" with a link to the changelog |
 | **Sync after offline** | Google Drive sync resumes when you're back online |
@@ -277,7 +277,8 @@ site/
     maps-ui.js     map switcher, Manage maps dialog, downloads
     examples.js    example sentences: normalise, highlight, attach to the words a sentence contains
     srs.js         SM-2 scheduling and progress storage
-    hub.js         page shell: nav, header controls, Data panel, deep links
+    hub.js         Kanji Nexus's side of the page shell: deep links, Back to drill, map
+                   switcher, its Data panel blocks, Anki import, sync plugins
   js/c8/           shared concatn8 modules, copied from a ccn8-caleb/concatn8-modules
                    release; never edit them here (CI checks, tools/check-copy.sh)
     web-core/      prefs.js (language + theme), ui.js (toasts, modals, sheets, menus,
@@ -286,8 +287,12 @@ site/
                    composition, Enter-to-next-field), dict.js (JMdict lookups)
     drive/         auth.js (Google sign-in), files.js (Drive app-folder files),
                    sync.js (push/pull/conflict decision)
+    shell/         hub.js (page shell: nav, tab bar, ⋯ sheet, Data panel frame, version
+                   footer)
+    sw/            core.js (the service worker, loaded by site/sw.js)
     config.js      Kanji Nexus's settings for them: storage prefix, default language,
-                   theme colours, service worker, dictionary location, Google client ID
+                   theme colours, service worker, dictionary location, Google client ID,
+                   the shell's pages, version and credits
   js/pages/        stats.js, drill.js, map/{main,canvas,inspector,layout}.js
   js/sync/         transfer/sync plugins (see below)
   js/cleanup/      Clean up this map: scan.js (pure: find issues, apply fixes), ui.js (dialog)
@@ -305,7 +310,7 @@ Some rules the code follows:
 
 #### Adding a page
 
-1. Add `{ id, ja, en, tipJa, tipEn, file, icon }` to `APPS` in `js/core/hub.js`.
+1. Add `{ id, ja, en, tipJa, tipEn, file, icon }` to `shell.pages` in `js/c8/config.js`.
 2. Create the HTML with the standard header slots (`#nexus-hub-slot` for navigation, `#nexus-hub-controls` for Data/language/theme), and load `js/c8/theme/tokens.css`, `js/c8/theme/base.css`, `css/brand.css`, `css/app.css` (in that order) and your module.
 
 #### Adding a sync or transfer method
