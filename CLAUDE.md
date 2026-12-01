@@ -19,9 +19,9 @@ session can't read that repository, say so before starting.
 - Tooling is Go (`tools/kanjinexus`), stdlib only. Run `gofmt` and `go vet`. CI runs
   `go run ./tools/kanjinexus lint` and `fmt -check`; run both after touching
   `site/data`. The Go formatter and the app's serializer must produce identical bytes.
-- There are no unit tests yet. Pure modules (`schema.js`, `graph.js`, `ops.js`,
-  `srs.js`, `kana.js`, `cleanup/scan.js`, `import/anki-parse.js`) are where they
-  should start, under Node (`node --test`), as in Reibun.
+- Unit tests: `node --test tests/*.test.mjs` (CI runs them). They cover the pure
+  modules (`schema.js`, `graph.js`, `ops.js`, `srs.js`, `kana.js`, `anki-parse.js`) and
+  check `site/data` is in canonical form. Add a test with every change to those modules.
 - Run locally: `docker compose up -d` → http://localhost:8888.
 - Versioning: patch bump per release in `site/js/core/version.js` plus a
   `## [x.y.z] — YYYY-MM-DD — Title` entry in CHANGELOG.md (CI enforces). Minor bumps
