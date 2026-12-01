@@ -7,6 +7,19 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
+## [0.6.9] — 2026-12-01 — Family theme
+
+Kanji Nexus keeps its blue, so it looks almost the same: the page background has a faint blue tint and a thin blue stripe runs under the header. Everything else stays the same, and matches the other concatn8 apps.
+
+### Changed
+
+- The theme now comes from concatn8-modules 0.1.1 (`site/js/c8/theme/`: `tokens.css`,
+  `base.css` and the Inter font) instead of the app's own `css/base.css` and `fonts/`.
+- `css/brand.css` holds Kanji Nexus's colours in that theme.
+- The map switcher and Anki import styles moved from `css/base.css` to `css/app.css`.
+- `tools/check-copy.sh` refreshed from concatn8-modules 0.1.1, so stray CSS and font
+  files in the copy are caught too.
+
 ## [0.6.8] — 2026-12-01 — Shared web core
 
 ### Changed
