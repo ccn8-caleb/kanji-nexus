@@ -159,7 +159,7 @@ Google sign-in only works on HTTPS (or `localhost`). On a plain-`http://` page t
 
 ## Browsers and PWA
 
-Kanji Nexus is a static site with no build step, written for current browsers. Every push runs the browser tests (`tests/browsers.json`) in Chrome, Edge, Chromium, Firefox and WebKit, at desktop size and as an Android phone and an iPhone, and a deploy only goes out when they pass. Real Safari runs weekly. ✅ means checked on the date shown; ❔ means not checked yet, not that it fails. Real phones are checked by hand (the "Testing in browsers" guide in concatn8-modules).
+Kanji Nexus is a static site with no build step, written for current browsers. Every change runs the browser tests (`tests/browsers.json`) once on its way through development in Chrome, Edge, Chromium, Firefox and WebKit, at desktop size and as an Android phone and an iPhone, and a deploy only goes out when they pass. Real Safari runs weekly. ✅ means checked on the date shown; ❔ means not checked yet, not that it fails. Real phones are checked by hand (the "Testing in browsers" guide in concatn8-modules).
 
 | Browser | Opens and works | Install | Works offline | Last checked |
 | --- | :---: | :---: | :---: | --- |
