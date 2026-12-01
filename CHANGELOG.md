@@ -7,6 +7,17 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
+## [0.6.10] — 2026-12-01 — Shared Japanese text
+
+Nothing changes on screen. The add-word form, the inspector, the Anki import and Clean up this map now use the shared Japanese text module.
+
+### Changed
+
+- `kana.js`, `ime.js` and `dict.js` moved from `site/js/core/` to concatn8-modules 0.1.2's `japanese`
+  module, copied into `site/js/c8/japanese/`.
+- `site/js/c8/config.js` says where the dictionary shards are (`dict.url`, `site/dict/`)
+  and versions them with the build id (`dict.version`).
+
 ## [0.6.9] — 2026-12-01 — Family theme
 
 Kanji Nexus keeps its blue, so it looks almost the same: the page background has a faint blue tint and a thin blue stripe runs under the header. Everything else stays the same, and matches the other concatn8 apps.

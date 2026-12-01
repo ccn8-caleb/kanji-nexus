@@ -1,15 +1,22 @@
-// Dictionary lookups from bundled JMdict shards (site/dict/<hex code point>.json),
-// built at deploy time by `kanjinexus dict build`. One small file per first
-// character is fetched on demand and cached; offline, the service worker serves the
-// shards you've already used.
+// Dictionary lookups from JMdict shards (<config.dict.url><hex code point>.json), built
+// at deploy time by the app's `dict build` tool. One small file per first character is
+// fetched on demand and cached; offline, the app's service worker serves the shards
+// already used. A meta.json next to the shards marks the dictionary as installed.
 //
 // JMdict is property of the Electronic Dictionary Research and Development Group,
 // used under its licence (CC BY-SA 4.0).
 //
 // Entry: { r: [readings], c?: 1 (common), s: [{ p: [parts of speech], g: "glosses" }], uk?: 1 }
 
-import { BUILD } from './version.js';
-import { toHiragana } from '../c8/web-core/util.js';
+import config from '../config.js';
+import { toHiragana } from '../web-core/util.js';
+
+// config.dict = { url: URL of the shard folder (ending in /), version: string added as
+// ?v= so a new deploy never reads stale shards (the app's build id) }.
+if (!(config.dict?.url instanceof URL) || !config.dict.url.href.endsWith('/') || typeof config.dict.version !== 'string') {
+  throw new Error('[c8 dict] config.js needs dict.url (a URL ending in /) and dict.version (a string)');
+}
+const dictFile = (name) => new URL(`${name}?v=${encodeURIComponent(config.dict.version)}`, config.dict.url);
 
 export const DICT_CREDIT = { name: 'JMdict', url: 'https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project' };
 
@@ -18,7 +25,7 @@ let unavailable = false;
 
 function shardUrl(word) {
   const hex = [...word][0].codePointAt(0).toString(16);
-  return new URL(`../../dict/${hex}.json?v=${BUILD}`, import.meta.url);
+  return dictFile(`${hex}.json`);
 }
 
 // Returns the entries for this exact spelling ([] if none), or null if the
@@ -35,7 +42,7 @@ export async function lookup(word) {
           if (res.status === 404) {
             // Missing shard: either no words start with this character, or no
             // dictionary at all. meta.json tells them apart.
-            const meta = await fetch(new URL(`../../dict/meta.json?v=${BUILD}`, import.meta.url)).catch(() => null);
+            const meta = await fetch(dictFile('meta.json')).catch(() => null);
             if (!meta?.ok) unavailable = true;
             return {};
           }
@@ -62,14 +69,14 @@ export function pickEntry(entries, reading) {
 }
 
 // "structure; construction" or "① living thing; organism ② biology".
-// Mirrors meaningText() in tools/kanjinexus/dict.go.
+// Mirrors meaningText() in the apps' Go dict tool (tools/kanjinexus/dict.go).
 export function meaningText(entry) {
   if (!entry) return '';
   if (entry.s.length === 1) return entry.s[0].g;
   return entry.s.map((s, i) => `${'①②③④⑤'[i]} ${s.g}`).join(' ');
 }
 
-// JMdict part-of-speech codes → Kanji Nexus grammar tags.
+// JMdict part-of-speech codes → the concatn8 grammar tag ids (Kanji Nexus's tags).
 const POS_TAGS = {
   vs: 'suru', 'vs-s': 'suru', 'vs-i': 'suru', 'vs-c': 'suru',
   vi: 'intransitive',

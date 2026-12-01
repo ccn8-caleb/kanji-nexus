@@ -13,7 +13,7 @@
 <p align="center">
   <a href="CHANGELOG.md"><img alt="Version 0.6.9" src="https://img.shields.io/badge/version-0.6.9-2563eb"></a>
   <a href="https://github.com/ccn8-caleb/kanji-nexus/actions/workflows/static.yml"><img alt="CI" src="https://github.com/ccn8-caleb/kanji-nexus/actions/workflows/static.yml/badge.svg?branch=master"></a>
-  <a href="#tests-and-coverage"><img alt="Coverage 56%" src="https://img.shields.io/badge/coverage-56%25-f59e0b"></a>
+  <a href="#tests-and-coverage"><img alt="Coverage 55%" src="https://img.shields.io/badge/coverage-55%25-f59e0b"></a>
   <a href="#browsers-and-pwa"><img alt="PWA: installable, offline" src="https://img.shields.io/badge/PWA-installable%20%C2%B7%20offline-10b981"></a>
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-64748b"></a>
 </p>
@@ -36,7 +36,7 @@
 | | |
 | --- | --- |
 | **Version** | 0.6.9 (alpha), live at [kanjinexus.concatn8.com](https://kanjinexus.concatn8.com) |
-| **Tests** | 18 unit tests. Coverage of the 8 modules they load: **56% of lines**, 74% of branches, 63% of functions. The pages themselves have no automated tests yet. [Details](#tests-and-coverage) |
+| **Tests** | 18 unit tests. Coverage of the 7 app modules they load: **55% of lines**, 74% of branches, 61% of functions. The pages themselves have no automated tests yet. [Details](#tests-and-coverage) |
 | **Browsers** | Checked in Chrome on desktop. Others not checked yet. [Details](#browsers-and-pwa) |
 | **PWA** | Installable, and every page works offline after one visit |
 | **Your data** | Stays in your browser. Optional sync to a hidden folder in your own Google Drive |
@@ -203,7 +203,7 @@ node --test --experimental-test-coverage \
   --test-coverage-exclude='tests/**' --test-coverage-exclude='site/js/c8/**' tests/*.test.mjs
 ```
 
-The tests cover the pure modules (`schema`, `graph`, `ops`, `srs`, `kana`, `examples`, `anki-parse`) and check that `site/data` is in canonical form. Coverage on 2026-12-01:
+The tests cover the pure modules (`schema`, `graph`, `ops`, `srs`, `examples`, `anki-parse`) and check that `site/data` is in canonical form. Coverage on 2026-12-01:
 
 | Module | Lines | Branches | Functions |
 | --- | ---: | ---: | ---: |
@@ -211,13 +211,12 @@ The tests cover the pure modules (`schema`, `graph`, `ops`, `srs`, `kana`, `exam
 | `core/constants.js` | 78% | 100% | 50% |
 | `core/graph.js` | 75% | 91% | 50% |
 | `core/ops.js` | 73% | 73% | 72% |
-| `core/kana.js` | 66% | 73% | 89% |
 | `core/srs.js` | 65% | 63% | 36% |
 | `core/examples.js` | 35% | 80% | 11% |
 | `import/anki-parse.js` | 29% | 50% | 25% |
-| **All 8** | **56%** | **74%** | **63%** |
+| **All 7** | **55%** | **74%** | **61%** |
 
-The pages, the store, sync and the map canvas (28 more modules) aren't unit-tested. Add a test with every change to the modules above.
+The pages, the store, sync and the map canvas (26 more modules) aren't unit-tested. The shared modules in `site/js/c8/` are tested in concatn8-modules. Add a test with every change to the modules above.
 
 ### Data format
 
@@ -278,15 +277,15 @@ site/
     maps-ui.js     map switcher, Manage maps dialog, downloads
     examples.js    example sentences: normalise, highlight, attach to the words a sentence contains
     srs.js         SM-2 scheduling and progress storage
-    kana.js        reading fields: romaji → kana, hiragana/katakana, double space → ・
-    ime.js         reading capture from IME composition, Enter-to-next-field
     hub.js         page shell: nav, header controls, Data panel, deep links
   js/c8/           shared concatn8 modules, copied from a ccn8-caleb/concatn8-modules
                    release; never edit them here (CI checks, tools/check-copy.sh)
     web-core/      prefs.js (language + theme), ui.js (toasts, modals, sheets, menus,
                    tooltips), icons.js (Lucide, ISC), pwa.js (service worker, install), util.js
+    japanese/      kana.js (romaji → kana in reading fields), ime.js (reading from IME
+                   composition, Enter-to-next-field), dict.js (JMdict lookups)
     config.js      Kanji Nexus's settings for them: storage prefix, default language,
-                   theme colours, service worker
+                   theme colours, service worker, dictionary location
   js/pages/        stats.js, drill.js, map/{main,canvas,inspector,layout}.js
   js/sync/         transfer/sync plugins (see below); config.js holds the Google client ID
   js/cleanup/      Clean up this map: scan.js (pure: find issues, apply fixes), ui.js (dialog)

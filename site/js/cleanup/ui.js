@@ -7,7 +7,7 @@ import { t } from '../c8/web-core/prefs.js';
 import { escapeHtml, labelOf } from '../c8/web-core/util.js';
 import { icon } from '../c8/web-core/icons.js';
 import { toast, openModal, closeModal } from '../c8/web-core/ui.js';
-import { lookup, meaningText, tagsFor } from '../core/dict.js';
+import { lookup, meaningText, tagsFor } from '../c8/japanese/dict.js';
 import { scan, apply } from './scan.js';
 
 const ID = 'cleanup-dialog';

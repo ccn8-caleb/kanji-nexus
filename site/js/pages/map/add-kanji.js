@@ -8,7 +8,7 @@ import { kanjiId } from '../../core/graph.js';
 import * as ops from '../../core/ops.js';
 import { t } from '../../c8/web-core/prefs.js';
 import { openModal, onModalClose } from '../../c8/web-core/ui.js';
-import { attachKanaInput } from '../../core/kana.js';
+import { attachKanaInput } from '../../c8/japanese/kana.js';
 import { settle, findFreeSpot, setPos } from './layout.js';
 
 const $ = (id) => document.getElementById(id);
