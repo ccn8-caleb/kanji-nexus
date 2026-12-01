@@ -37,7 +37,8 @@ session can't read that repository, say so before starting.
 - Browser tests: `tests/c8/browsers/` is a copied concatn8-modules release (never edit
   it; refresh it with that repository's `tools/vendor.sh tests/c8`), and
   `tests/browsers.json` lists the pages, a `ready` selector for each and the steps that
-  exercise them. CI's `browsers` job runs them in Chromium, Chrome, Edge, Firefox and
+  exercise them. CI's `browsers` job runs them, once per change (every push to
+  development; on master only for code development hasn't already passed), in Chromium, Chrome, Edge, Firefox and
   WebKit on a stamped copy, and the build needs it. When a page or its main action
   changes, update its steps in the same change. How to run them locally and what to do
   when one browser fails: the "Testing in browsers" guide in concatn8-modules.
