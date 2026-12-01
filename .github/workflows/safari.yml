@@ -1,0 +1,48 @@
+# Real Safari, once a week (Mondays, 03:00 UTC) and on demand: the browser tests'
+# safari.mjs (tests/c8/browsers) drives Safari on a macOS runner through safaridriver.
+# The deploy workflow's browser job covers WebKit, Safari's engine, on every push; this
+# catches what only the real browser does differently. The table lands on the run's
+# summary page.
+name: Safari
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Version of bh (build-helpers) used to stamp the site, as in the deploy workflow.
+env:
+  BH_VERSION: v0.1.2
+
+jobs:
+  safari:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Stamp a copy of the site
+        run: |
+          go install github.com/ccn8-caleb/build-helpers/cmd/bh@${{ env.BH_VERSION }}
+          cp -r site "$RUNNER_TEMP/site"
+          "$(go env GOPATH)/bin/bh" static stamp "$RUNNER_TEMP/site" "${GITHUB_SHA::12}" -x dict -x js/import/vendor
+      - name: Start safaridriver
+        run: |
+          sudo safaridriver --enable
+          safaridriver -p 4444 &
+          sleep 2
+      - name: Safari tests
+        env:
+          C8_SITE: ${{ runner.temp }}/site
+        run: node tests/c8/browsers/safari.mjs

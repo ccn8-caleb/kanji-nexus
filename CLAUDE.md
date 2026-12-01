@@ -34,6 +34,13 @@ session can't read that repository, say so before starting.
 - Deploy: CI stamps the site with `bh static stamp` and checks the changelog with
   `bh static version-check` (ccn8-caleb/build-helpers; `BH_VERSION` in the workflow pins
   the release). To try a stamp locally, run it on a copy of `site/`, never the working tree.
+- Browser tests: `tests/c8/browsers/` is a copied concatn8-modules release (never edit
+  it; refresh it with that repository's `tools/vendor.sh tests/c8`), and
+  `tests/browsers.json` lists the pages, a `ready` selector for each and the steps that
+  exercise them. CI's `browsers` job runs them in Chromium, Chrome, Edge, Firefox and
+  WebKit on a stamped copy, and the build needs it. When a page or its main action
+  changes, update its steps in the same change. How to run them locally and what to do
+  when one browser fails: the "Testing in browsers" guide in concatn8-modules.
 - Versioning: patch bump per release in `site/js/core/version.js` plus a
   `## [x.y.z] — YYYY-MM-DD — Title` entry in CHANGELOG.md (CI enforces). Minor bumps
   only when the user calls a milestone.

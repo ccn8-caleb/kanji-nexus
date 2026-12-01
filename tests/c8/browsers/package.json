@@ -1,0 +1,9 @@
+{
+  "name": "c8-browser-tests",
+  "private": true,
+  "description": "The concatn8 browser tests. Installed by the app's workflow: npm install --prefix tests/c8/browsers",
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}
