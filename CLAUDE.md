@@ -2,8 +2,8 @@
 
 Static, no-build PWA (vanilla ES modules in `site/`). It's the original of the
 concatn8 Japanese apps: Reibun, Avalon and Shaberi copied `site/js/core/`,
-`site/css/base.css`, `site/sw.js` and `tools/stamp-deploy.sh` from here. When changing
-shared pieces (hub, kana, ime, dict, sw.js, stamp-deploy.sh), check whether the same
+`site/css/base.css`, `site/sw.js` from here. When changing
+shared pieces (hub, kana, ime, dict, sw.js), check whether the same
 change belongs in those apps too.
 
 `site/js/c8/` is a copy of a ccn8-caleb/concatn8-modules release (web-core: util, pwa,
@@ -28,6 +28,9 @@ session can't read that repository, say so before starting.
   modules (`schema.js`, `graph.js`, `ops.js`, `srs.js`, `kana.js`, `anki-parse.js`) and
   check `site/data` is in canonical form. Add a test with every change to those modules.
 - Run locally: `docker compose up -d` → http://localhost:8888.
+- Deploy: CI stamps the site with `bh static stamp` and checks the changelog with
+  `bh static version-check` (ccn8-caleb/build-helpers; `BH_VERSION` in the workflow pins
+  the release). To try a stamp locally, run it on a copy of `site/`, never the working tree.
 - Versioning: patch bump per release in `site/js/core/version.js` plus a
   `## [x.y.z] — YYYY-MM-DD — Title` entry in CHANGELOG.md (CI enforces). Minor bumps
   only when the user calls a milestone.

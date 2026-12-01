@@ -166,7 +166,7 @@ To update the starter sample from the app: edit it in the browser, then **💾 D
 * **Branches:** work happens on feature branches merged into **`development`**, which collects the next release. Pushes and PRs to `development` run the checks (lint, formatting, unit tests, changelog entry) but never deploy. A release is a PR (or fast-forward) from `development` into **`master`**; every push to `master` builds and deploys to GitHub Pages.
 
 * **App version:** semver, in `site/js/core/version.js`. To release, bump `APP_VERSION` and add a `## [x.y.z]` entry to [CHANGELOG.md](CHANGELOG.md). CI refuses to deploy a version that has no changelog entry.
-* **Build id:** at deploy, `tools/stamp-deploy.sh` stamps the commit hash and date. The app shows both at the bottom of the 💾 Data panel and the ⋯ sheet (e.g. `v0.5.0 · build e9a6960 · 2026-11-24`). The first time a device opens a new version, it shows an "Updated to vX.Y.Z" notice linking to the changelog.
+* **Build id:** at deploy, `bh static stamp` (from build-helpers) stamps the commit hash and date. The app shows both at the bottom of the 💾 Data panel and the ⋯ sheet (e.g. `v0.5.0 · build e9a6960 · 2026-11-24`). The first time a device opens a new version, it shows an "Updated to vX.Y.Z" notice linking to the changelog.
 * **What's live:** `curl -s https://kanjinexus.concatn8.com/ | grep app-version` prints e.g. `0.5.0+e9a6960c1b2d`. In the browser console, `KANJI_NEXUS_VERSION` shows the same.
 * **Cache-proof deploys:** the same script appends `?v=<build>` to every CSS/JS URL and import, so Cloudflare and browser caches can never mix files from two deploys. It also writes the offline precache list into `sw.js`. It only runs on CI's copy of the site; locally everything stays unversioned (`dev build`).
 
@@ -206,7 +206,6 @@ site/
                    scheduling → SRS), anki-worker.js (zip + zstd + SQLite off the main thread),
                    vendor/ (sql.js, fzstd; cached on first use, not precached)
 tools/kanjinexus/  Go CLI for site/data
-tools/stamp-deploy.sh  deploy-time versioning (asset URLs, build stamp, service worker)
 ```
 
 Some rules the code follows:

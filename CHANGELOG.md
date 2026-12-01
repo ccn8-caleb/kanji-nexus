@@ -16,6 +16,11 @@ deploy also carries a build id (commit hash), shown next to the version in the a
   0.1.0, copied into `site/js/c8/`), the same code Reibun, Avalon and Shaberi use.
   Nothing changes on screen, and your language and theme choices carry over.
 
+### Build
+
+- Deploys are stamped by `bh static stamp` from build-helpers 0.1.2 instead of this
+  repository's own `tools/stamp-deploy.sh`, which is gone. The deployed files are the same.
+
 ## [0.6.7] — 2026-11-29 — concatn8 app picker
 
 ### Added
