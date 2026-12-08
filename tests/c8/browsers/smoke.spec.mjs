@@ -15,6 +15,7 @@
 
 import { test, expect } from '@playwright/test';
 import { loadConfig } from './app-config.mjs';
+import { isFailedLoad, pageErrorText } from './errors.mjs';
 
 const app = loadConfig();
 const INSTALLABLE = new Set(['chromium', 'chrome', 'edge', 'android']);
@@ -35,22 +36,19 @@ function watchErrors(page, { offline = false } = {}) {
       return false;
     }
   };
-  // How each engine words a request that failed: Chromium, Firefox, WebKit.
-  // "ServiceWorker intercepted the request…" is Firefox's message when a page is left
-  // while its worker is still loading a file through the service worker (the load is
-  // cancelled): found on Avalon 2026-12-01, where Breakdown itself works offline. The
-  // offline steps below are what check that a page's main feature works offline.
-  const NET = /Failed to load resource|ERR_INTERNET_DISCONNECTED|ERR_TUNNEL|Failed to fetch|NetworkError|network|Load failed|XMLHttpRequest cannot load|access control checks|ServiceWorker intercepted the request/i;
+  // How each engine words a failed request: errors.mjs. The offline steps below are what
+  // check that a page's main feature works offline.
   page.on('pageerror', (err) => {
     // Offline, a fetch the app makes for something it hasn't cached yet (a large
     // dictionary loaded on first use) rejects; that's expected there.
-    if (offline && NET.test(String(err))) return;
-    if (keep(String(err))) errors.push(`uncaught: ${err.message}`);
+    const text = pageErrorText(err);
+    if (offline && isFailedLoad(text)) return;
+    if (keep(text)) errors.push(`uncaught: ${err.message}`);
   });
   page.on('console', (msg) => {
     if (msg.type() !== 'error') return;
     const text = msg.text();
-    const failedLoad = NET.test(text);
+    const failedLoad = isFailedLoad(text);
     if (failedLoad && (offline || elsewhere(msg.location()?.url || ''))) return;
     if (keep(text)) errors.push(`console: ${text}${msg.location()?.url ? ` (${msg.location().url})` : ''}`);
   });
