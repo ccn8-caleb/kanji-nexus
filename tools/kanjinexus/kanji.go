@@ -28,7 +28,7 @@ package main
 //	                  r = classical radical (1–214), f/p = the radical's shape and position
 //	                  in this kanji (KanjiVG; absent when unknown; p "" = the whole kanji),
 //	                  s = strokes, g = grade, q = frequency rank, m = meanings
-//	meta.json         sources and counts; marks the data as installed
+//	meta.json         sources and counts, and files: the detail files written ("4e.json", …)
 //
 //	radicals.json     the 部首 table (tools/kanjinexus/radicals.json), for the app's names
 //
@@ -79,10 +79,12 @@ type radicalTable struct {
 	StandIns map[string]string `json:"standIns"`
 	Shapes   map[string]string `json:"shapes"`
 	// Names for KRADFILE components that are neither a radical nor named by their own
-	// meaning (个 stands for ひとやね, not "individual").
+	// meaning (个 stands for ひとやね, not "individual"). Shape is the character the
+	// stand-in means (𠆢 for 个), which the app looks up instead of the stand-in.
 	Components map[string]struct {
-		Ja string `json:"ja"`
-		En string `json:"en"`
+		Ja    string `json:"ja"`
+		En    string `json:"en"`
+		Shape string `json:"shape,omitempty"`
 	} `json:"components"`
 	// How to draw a shape whose own code point many fonts lack (CJK Radicals Supplement).
 	Display map[string]string `json:"display"`
@@ -122,6 +124,9 @@ func loadRadicals(raw []byte) (*radicalTable, error) {
 	for c, n := range t.Components {
 		if n.Ja == "" || n.En == "" {
 			return nil, fmt.Errorf("radicals.json: component %s needs ja and en", c)
+		}
+		if n.Shape != "" && utf8.RuneCountInString(n.Shape) != 1 {
+			return nil, fmt.Errorf("radicals.json: component %s shape needs one character, got %q", c, n.Shape)
 		}
 	}
 	return &t, nil
@@ -487,6 +492,11 @@ func kanjiBuild(kanjidicPath, kradPath, radkPath, kanjivgPath, outDir string) er
 	if err := writeJSON(filepath.Join(outDir, "components.json"), components); err != nil {
 		return err
 	}
+	files := make([]string, 0, len(shards))
+	for name := range shards {
+		files = append(files, name)
+	}
+	sort.Strings(files)
 	meta := map[string]any{
 		"source":     "KANJIDIC2 " + version + ", KRADFILE/RADKFILE (jmdict-simplified), KanjiVG",
 		"kanji":      len(details),
@@ -494,7 +504,10 @@ func kanjiBuild(kanjidicPath, kradPath, radkPath, kanjivgPath, outDir string) er
 		"parts":      len(parts),
 		"components": len(components),
 		"shards":     len(shards),
-		"license":    "KANJIDIC2, KRADFILE, RADKFILE © EDRDG, CC BY-SA 4.0 — https://www.edrdg.org/edrdg/licence.html; KanjiVG © Ulrich Apel, CC BY-SA 3.0",
+		// The detail files, so the app never asks for one that doesn't exist (々 is
+		// written with kanji but has no entry, nor does anything else in its block).
+		"files":   files,
+		"license": "KANJIDIC2, KRADFILE, RADKFILE © EDRDG, CC BY-SA 4.0 — https://www.edrdg.org/edrdg/licence.html; KanjiVG © Ulrich Apel, CC BY-SA 3.0",
 	}
 	if err := writeJSON(filepath.Join(outDir, "meta.json"), meta); err != nil {
 		return err

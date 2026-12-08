@@ -61,6 +61,18 @@ func TestRadicalTableRejectsMistakes(t *testing.T) {
 	if _, err := loadRadicals(raw); err == nil || !strings.Contains(err.Error(), "jitenon") {
 		t.Errorf("bad jitenon id: err = %v", err)
 	}
+	// A stand-in's shape is one character.
+	table = mustTable(t)
+	c := table.Components["个"]
+	if c.Shape != "𠆢" {
+		t.Errorf("个 shape = %q, want 𠆢", c.Shape)
+	}
+	c.Shape = "𠆢人"
+	table.Components["个"] = c
+	raw, _ = jsonMarshal(table)
+	if _, err := loadRadicals(raw); err == nil || !strings.Contains(err.Error(), "shape") {
+		t.Errorf("two-character shape: err = %v", err)
+	}
 }
 
 const vgFixture = `<?xml version="1.0" encoding="UTF-8"?>

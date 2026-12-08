@@ -327,6 +327,9 @@
 .bd-meaning {
   font-size: 13px;
 }
+.bd-unavailable {
+  font-size: 13px;
+}
 .bd-family {
   margin-top: 8px;
   padding: 8px;

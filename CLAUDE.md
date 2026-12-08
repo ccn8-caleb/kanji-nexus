@@ -30,8 +30,8 @@ session can't read that repository, say so before starting.
   `go run ./tools/kanjinexus lint` and `fmt -check`; run both after touching
   `site/data`. The Go formatter and the app's serializer must produce identical bytes.
 - Unit tests: `node --test tests/*.test.mjs` (CI runs them). They cover the pure
-  modules (`schema.js`, `graph.js`, `ops.js`, `srs.js`, `kana.js`, `kanji-info.js`, `anki-parse.js`) and
-  check `site/data` is in canonical form. Add a test with every change to those modules.
+  modules (`schema.js`, `graph.js`, `ops.js`, `srs.js`, `kana.js`, `kanji-info.js`, `anki-parse.js`), the
+  breakdown's HTML (`breakdown-view.js`, under `tests/dom-stub.mjs`), and check `site/data` is in canonical form. Add a test with every change to those modules.
 - Run locally: `docker compose up -d` → http://localhost:8888.
 - Deploy: CI stamps the site with `bh static stamp` and checks the changelog with
   `bh static version-check` (ccn8-caleb/build-helpers; `BH_VERSION` in the workflow pins
