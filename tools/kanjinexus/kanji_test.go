@@ -54,6 +54,13 @@ func TestRadicalTableRejectsMistakes(t *testing.T) {
 	if _, err := loadRadicals(raw); err == nil || !strings.Contains(err.Error(), "middle") {
 		t.Errorf("unknown position: err = %v", err)
 	}
+	// A 漢字辞典オンライン page id that isn't one.
+	table = mustTable(t)
+	table.Radicals[84].Jitenon = "https://kanji.jitenon.jp/cat/bushu04007"
+	raw, _ = jsonMarshal(table)
+	if _, err := loadRadicals(raw); err == nil || !strings.Contains(err.Error(), "jitenon") {
+		t.Errorf("bad jitenon id: err = %v", err)
+	}
 }
 
 const vgFixture = `<?xml version="1.0" encoding="UTF-8"?>

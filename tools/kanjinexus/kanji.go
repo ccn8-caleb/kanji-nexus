@@ -45,6 +45,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -66,7 +67,11 @@ type radicalEntry struct {
 	En    string            `json:"en"`
 	Forms map[string]string `json:"forms,omitempty"`
 	Pos   map[string]string `json:"pos,omitempty"`
+	// Its page on 漢字辞典オンライン: https://kanji.jitenon.jp/cat/<Jitenon>.
+	Jitenon string `json:"jitenon"`
 }
+
+var jitenonID = regexp.MustCompile(`^bushu\d{5}$`)
 
 type radicalTable struct {
 	Comment  string            `json:"_comment"`
@@ -99,6 +104,9 @@ func loadRadicals(raw []byte) (*radicalTable, error) {
 	for i, r := range t.Radicals {
 		if utf8.RuneCountInString(r.Ch) != 1 || r.Ja == "" || r.En == "" {
 			return nil, fmt.Errorf("radicals.json: radical %d needs one-character ch, ja and en", i+1)
+		}
+		if !jitenonID.MatchString(r.Jitenon) {
+			return nil, fmt.Errorf("radicals.json: radical %d: jitenon %q is not a bushuNNNNN page id", i+1, r.Jitenon)
 		}
 		for p := range r.Pos {
 			if !slices.Contains(positions, p) {

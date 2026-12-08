@@ -8,6 +8,7 @@
         { "click": "#nodes-layer .node-primary" },
         { "see": "#inspector-panel.open" },
         { "see": "#insp-breakdown .bd-radical" },
+        { "see": "#insp-radical-links .dict-link", "min": 4 },
         { "click": "#insp-breakdown .bd-shape" },
         { "see": "#insp-breakdown .bd-family" },
         { "click": "#btn-close-inspector" },

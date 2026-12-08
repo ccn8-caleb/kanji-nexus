@@ -12,7 +12,7 @@ import { attachKanaInput } from '../../c8/japanese/kana.js';
 import { settle, getPos } from './layout.js';
 import { examplesHtml } from '../../core/examples.js';
 import { lookup, pickEntry, meaningText, tagsFor } from '../../c8/japanese/dict.js';
-import { BREAKDOWN_SLOT, fillBreakdown } from './breakdown.js';
+import { BREAKDOWN_SLOT, RADICAL_LINKS_SLOT, fillBreakdown } from './breakdown.js';
 
 const elPanel = document.getElementById('inspector-panel');
 const elBody = document.getElementById('inspector-body');
@@ -182,7 +182,8 @@ function renderSummary(ctx, node, common) {
     ${isKanji ? BREAKDOWN_SLOT : ''}
     ${!isKanji && node.examples.length ? `<div class="field-group"><label class="field-label">${t('例文', 'Examples')}</label>${examplesHtml(node.examples, node.label, { limit: 8 })}</div>` : ''}
     ${related}
-    ${common.dict}`;
+    ${common.dict}
+    ${isKanji ? RADICAL_LINKS_SLOT : ''}`;
 
   elBody.querySelectorAll('[data-jump-node]').forEach((b) => b.addEventListener('click', () => ctx.select(b.dataset.jumpNode, { center: true })));
   if (isKanji) fillBreakdown(ctx, node);
@@ -243,6 +244,7 @@ function renderKanji(ctx, node, common) {
       }</div>
     </div>
     ${common.dict}
+    ${RADICAL_LINKS_SLOT}
     ${common.danger}`;
 
   elBody.querySelector('#insp-label').addEventListener('change', (e) => {
