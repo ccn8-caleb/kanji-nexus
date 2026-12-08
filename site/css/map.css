@@ -586,7 +586,8 @@ html, body {
 }
 
 /* ================= KANJI BREAKDOWN (部首・部品) ================= */
-.breakdown[hidden] {
+.breakdown[hidden],
+.radical-links[hidden] {
   display: none;
 }
 .breakdown .muted {

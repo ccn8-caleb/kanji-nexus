@@ -104,6 +104,23 @@ export function componentIndex(parts, components, labels, { minStrokes = 2 } = {
   return idx;
 }
 
+// Pages about a radical, for the inspector's "look up the radical" links (styled like
+// the dictionary links): its 漢字辞典オンライン page (every kanji filed under it), the
+// Japanese and English Wikipedia articles, and the Wiktionary entry for the shape it
+// takes in this kanji (氵 rather than 水).
+export function radicalLinks(table, rad) {
+  const r = rad && table?.radicals[rad.n - 1];
+  if (!r) return [];
+  const links = [];
+  if (r.jitenon) links.push({ name: '漢字辞典オンライン', url: `https://kanji.jitenon.jp/cat/${r.jitenon}` });
+  links.push(
+    { name: 'Wikipedia（日本語）', url: `https://ja.wikipedia.org/wiki/${encodeURIComponent(`${r.ch}部`)}` },
+    { name: 'Wikipedia (English)', url: `https://en.wikipedia.org/wiki/Radical_${rad.n}` },
+    { name: 'Wiktionary', url: `https://en.wiktionary.org/wiki/${encodeURIComponent(rad.shape)}` }
+  );
+  return links;
+}
+
 // KANJIDIC2 grade → label. 1–6: taught in that year of primary school; 8: the rest of
 // the jōyō kanji; 9–10: jinmeiyō (names).
 export function gradeLabel(g) {

@@ -9,11 +9,14 @@ import { escapeHtml } from '../../c8/web-core/util.js';
 import { t } from '../../c8/web-core/prefs.js';
 import {
   POSITIONS, radicalInfo, componentInfo, componentsOf, isRadicalComponent, kanjiWith, gradeLabel, glyph,
-  loadBasics, cachedBasics, loadDetail, cachedDetail,
+  loadBasics, cachedBasics, loadDetail, cachedDetail, radicalLinks,
 } from '../../core/kanji-info.js';
+import { icon } from '../../c8/web-core/icons.js';
 import { kanjiId } from '../../core/graph.js';
 
 export const BREAKDOWN_SLOT = '<div class="field-group breakdown" id="insp-breakdown" hidden></div>';
+// Goes right after the inspector's dictionary links, and is built the same way.
+export const RADICAL_LINKS_SLOT = '<div class="field-group radical-links" id="insp-radical-links" hidden></div>';
 
 // Fill the slot for kanji `node`. ctx: { store, view, select, canvas }.
 export function fillBreakdown(ctx, node, slot = document.getElementById('insp-breakdown')) {
@@ -31,13 +34,16 @@ export function fillBreakdown(ctx, node, slot = document.getElementById('insp-br
 function render(ctx, node, slot, basics, detail) {
   const { store, view } = ctx;
   const comps = componentsOf(basics?.parts, node.label);
+  const linksSlot = document.getElementById('insp-radical-links');
   if (!basics || (!detail && !comps.length)) {
     slot.hidden = true;
+    if (linksSlot) linksSlot.hidden = true;
     return;
   }
   const { table, parts, components } = basics;
   const labels = [...store.graph.kanji.values()].map((k) => k.label);
   const rad = radicalInfo(table, detail);
+  if (linksSlot) renderRadicalLinks(linksSlot, table, rad);
   const others = (c) => kanjiWith(parts, labels, c).filter((l) => l !== node.label);
 
   let html = `<label class="field-label">${t('部首・部品', 'Radical & components')}</label>`;
@@ -106,4 +112,16 @@ function render(ctx, node, slot, basics, detail) {
     })
   );
   slot.querySelectorAll('[data-jump-node]').forEach((b) => b.addEventListener('click', () => ctx.select(b.dataset.jumpNode, { center: true })));
+}
+
+// "Look up the radical": the same markup as the inspector's dictionary links.
+function renderRadicalLinks(slot, table, rad) {
+  const links = radicalLinks(table, rad);
+  slot.hidden = !links.length;
+  if (!links.length) return;
+  slot.innerHTML = `
+    <label class="field-label">${t(`部首を調べる（${escapeHtml(glyph(table, rad.shape))} ${escapeHtml(rad.ja)}）`, `Look up the radical (${escapeHtml(glyph(table, rad.shape))} ${escapeHtml(rad.ja)})`)}</label>
+    <div class="dict-links">${links
+      .map((d) => `<a class="dict-link" href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(d.name)}${icon('external')}</a>`)
+      .join('')}</div>`;
 }

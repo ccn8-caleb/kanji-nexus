@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  radicalInfo, componentInfo, componentsOf, isRadicalComponent, kanjiWith, componentIndex, gradeLabel, glyph,
+  radicalInfo, componentInfo, componentsOf, isRadicalComponent, kanjiWith, componentIndex, gradeLabel, glyph, radicalLinks,
 } from '../site/js/core/kanji-info.js';
 
 const table = JSON.parse(readFileSync(new URL('../tools/kanjinexus/radicals.json', import.meta.url), 'utf8'));
@@ -78,6 +78,20 @@ test('shapes most fonts lack are drawn with a common equivalent, but stay distin
   assert.equal(radicalInfo(table, { r: 163, f: '⻏', p: 'right' }).ja, 'おおざと'); // 部
   assert.equal(radicalInfo(table, { r: 170, f: '⻖', p: 'left' }).ja, 'こざとへん'); // 院
   assert.notEqual(componentInfo(table, {}, '⻏').ja, componentInfo(table, {}, '⻖').ja);
+});
+
+test('radical links: its dictionary page, both Wikipedias, and Wiktionary for its shape here', () => {
+  const links = radicalLinks(table, radicalInfo(table, { r: 85, f: '氵', p: 'left' }));
+  assert.deepEqual(links.map((l) => l.url), [
+    'https://kanji.jitenon.jp/cat/bushu04007',
+    `https://ja.wikipedia.org/wiki/${encodeURIComponent('水部')}`,
+    'https://en.wikipedia.org/wiki/Radical_85',
+    `https://en.wiktionary.org/wiki/${encodeURIComponent('氵')}`,
+  ]);
+  assert.deepEqual(radicalLinks(table, null), []);
+  // Every radical has a 漢字辞典オンライン page (夂 and 夊 share one there).
+  assert.ok(table.radicals.every((r) => /^bushu\d{5}$/.test(r.jitenon)));
+  assert.equal(table.radicals[33].jitenon, table.radicals[34].jitenon);
 });
 
 test('grades', () => {

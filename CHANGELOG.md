@@ -7,15 +7,16 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
-## [0.6.15] — 2026-12-08 — Kanji breakdown: 部首 and components
+## [0.7.0] — 2026-12-08 — Kanji breakdown: 部首 and components
 
-Opening a kanji now shows what it's made of: its 部首, named the way Japanese dictionaries name it in that kanji, and all its components. Each component links to the other kanji in your map that share it.
+A milestone release. Opening a kanji now shows what it's made of: its 部首, named the way Japanese dictionaries name it in that kanji, and all its components. Each component links to the other kanji in your map that share it, and the radical links to pages about it. (0.6.15 was never released; its changes are part of this version.)
 
 ### Added
 
 - **部首 (radical):** the shape it takes in this kanji, its name by shape and position (海 → 氵 さんずい, 語 → 言 ごんべん but 警 → 言 げん, 初 → 刀 かたな but 列 → 刂 りっとう), its number, its English meaning and where it sits (偏, 冠, 繞…). English or Japanese, following the language setting.
 - **部品 (components):** every component of the kanji with its name, plus stroke count, grade, frequency rank and English meanings.
 - **Component links:** each component shows how many other kanji in this map share it. Tap one, or the radical, to light those kanji up on the map with dotted links and list them. Moving to one of them keeps the component, so you can walk the whole family. Nothing is saved to the map.
+- **部首を調べる (look up the radical):** under the dictionary links, links to the radical's page on 漢字辞典オンライン (every kanji filed under it), its Japanese and English Wikipedia articles, and the Wiktionary entry for the shape it takes in this kanji (氵 rather than 水).
 - **Stats → Shared components:** the radicals and components that connect the most kanji in the open map.
 - Credits for the new data (KANJIDIC2 and KRADFILE, © EDRDG, CC BY-SA 4.0; KanjiVG, © Ulrich Apel, CC BY-SA 3.0) under the version in the Data panel.
 
