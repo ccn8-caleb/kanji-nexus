@@ -1,6 +1,7 @@
 /* Kanji Nexus: styles shared by several pages that aren't part of the concatn8 family
-   theme (js/c8/theme): the map switcher and the Anki import. Page-only styles live in
-   css/<page>.css. */
+   theme (js/c8/theme): the map switcher, the Anki import, and the kanji details (the
+   breakdown, chips and lookup links the map inspector and the kanji pop-up share).
+   Page-only styles live in css/<page>.css. */
 
 /* ================= MAP SWITCHER & MANAGE MAPS ================= */
 .map-switcher {
@@ -191,3 +192,213 @@
 .cleanup-row { display: inline; line-height: 1.6; }
 .cleanup-row .field-select.compact { max-width: 100%; font-size: 12px; padding: 3px 6px; }
 .cleanup-chip { display: inline-block; padding: 0 7px; margin: 0 2px; border-radius: 999px; background: var(--bg-elevated); font-weight: 700; }
+
+/* ================= KANJI DETAILS: shared by the map inspector and the kanji pop-up ================= */
+.kanji-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1.5px solid var(--accent-primary);
+  background: rgba(37, 99, 235, 0.08);
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.kanji-chip:hover {
+  background: rgba(37, 99, 235, 0.18);
+}
+
+.dict-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dict-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-elevated);
+  color: var(--text-main);
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dict-link:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.dict-link .icon {
+  width: 15px;
+  height: 15px;
+}
+
+/* ================= KANJI BREAKDOWN (部首・部品) ================= */
+.breakdown[hidden],
+.radical-links[hidden] {
+  display: none;
+}
+.breakdown .muted {
+  font-size: 12px;
+}
+.bd-radical {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bd-shape {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1.5px solid var(--accent-purple);
+  background: color-mix(in srgb, var(--accent-purple) 10%, transparent);
+  color: var(--text-main);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+.bd-shape.active,
+.comp-chip.active {
+  background: var(--accent-purple);
+  color: #fff;
+}
+.bd-name {
+  font-weight: 700;
+}
+.bd-en {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.comp-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-elevated);
+  color: var(--text-main);
+  cursor: pointer;
+}
+.comp-chip:hover {
+  border-color: var(--accent-purple);
+}
+.comp-chip.is-radical {
+  border-color: var(--accent-purple);
+  border-width: 1.5px;
+}
+.comp-chip.alone {
+  opacity: 0.75;
+}
+.comp-char {
+  font-size: 16px;
+  font-weight: 600;
+}
+.comp-name {
+  font-size: 11px;
+  color: inherit;
+  opacity: 0.8;
+}
+.comp-count {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent-purple);
+  color: #fff;
+}
+.comp-chip.active .comp-count {
+  background: #fff;
+  color: var(--accent-purple);
+}
+.bd-facts {
+  margin-top: 6px;
+}
+.bd-meaning {
+  font-size: 13px;
+}
+.bd-family {
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px dashed var(--accent-purple);
+}
+.bd-family-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+
+/* ================= KANJI POP-UP (Stats & Index, SRS drill: core/kanji-popup.js) ================= */
+.kp-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.kp-back[hidden] {
+  display: none;
+}
+.kp-back .icon {
+  transform: scaleX(-1);
+}
+.kp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.kp-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.kp-char {
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 1;
+}
+.kp-readings {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.kp-reading-kind {
+  display: inline-block;
+  min-width: 26px;
+  margin-right: 6px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+.kp-map {
+  margin-left: auto;
+}
+.kp-notes {
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+@media (max-width: 699px) {
+  .kanji-popup .kanji-chip,
+  .kanji-popup .dict-link {
+    min-height: 36px;
+  }
+}

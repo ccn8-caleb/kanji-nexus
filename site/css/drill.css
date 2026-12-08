@@ -678,3 +678,23 @@ body {
 .restart-btn[hidden] { display: none; }
 
 .answer-examples { margin: 4px 0 2px; text-align: left; }
+
+/* After the reveal, each kanji of the word opens its details (the kanji pop-up). */
+.kanji-tap {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+  text-decoration-color: var(--border-color);
+}
+.kanji-tap:hover,
+.kanji-tap:focus-visible {
+  color: var(--accent-primary);
+  text-decoration-color: currentColor;
+}

@@ -59,7 +59,7 @@ Kanji Nexus turns your vocabulary notebook into a connected map. Each kanji is a
 | Page | What it's for |
 | :--- | :--- |
 | **Map** | Add kanji and words, link related words (synonyms, antonyms, lookalikes…), and arrange them on a canvas. Undo and redo cover everything. |
-| **Stats & Index** | Your most connected kanji, tag and link counts, and an あ〜わ index of everything. Any entry jumps to the map. |
+| **Stats & Index** | Your most connected kanji, tag and link counts, and an あ〜わ index of everything. A kanji opens its details in a pop-up; words and the Map buttons jump to the map. |
 | **SRS Drill** | Spaced-repetition flashcards (SM-2), Kanji → Reading or Reading → Kanji, filtered by tag or map. |
 
 ### Screenshots
@@ -112,6 +112,7 @@ Opening a kanji shows what it's made of, in Japanese or English:
 * **部品 (components):** every component of the kanji (語 → 口 五 言), with its name, and stroke count, grade, frequency and English meanings.
 * **Component links:** each component shows how many other kanji in this map share it. Tap one (or the radical) to light those kanji up on the map with dotted purple links from the selected kanji, and list them. Moving to one of them keeps the component chosen, so you can walk the whole 氵 family; choosing a kanji without it clears it. Nothing is stored in the map.
 * **部首を調べる (look up the radical):** below the dictionary links, the same kind of links for the radical: its 漢字辞典オンライン page (every kanji filed under it), its Japanese and English Wikipedia articles (水部, Radical 85) and the Wiktionary entry for its shape in this kanji (氵). The 漢字辞典オンライン page ids are in `radicals.json` (`jitenon`); the other links follow from the radical.
+* **Kanji pop-up:** on Stats & Index and in the SRS drill, clicking a kanji opens its details in a window over the page (a bottom sheet on phones), so you don't lose your place: the readings and notes saved in the map, its compounds, this breakdown and the dictionary and radical links. It's view-only; **Open in Map** goes to the map to edit. A kanji from a component's family replaces it (with Back), and a compound opens the map at that word. In Stats & Index that's any kanji card, Top Kanji Hubs row, kanji chip on a word card, or kanji in つながり; each kanji card's **Map** pill still goes straight to the map. In the drill it's the kanji of the word and the Constituent Kanji chips, **only after the reveal**: opening one never flips or advances the card, and while it's open the keyboard can't rate it, so only a rating moves the drill on.
 * **Stats & Index → つながり (Connections) → 部品** lists every component that two or more kanji in the open map share, most shared first (single strokes like 一 and 丨 are left out). Search finds a component by its shape (氵), name (さんずい), meaning (water) or one of its kanji, and the kana bar filters by its name. The same tab's クラスター view is the former Clusters tab.
 * **Where the data comes from:** at deploy time `kanjinexus kanji build` combines KANJIDIC2 (radical, strokes, grade, frequency, meanings), KRADFILE/RADKFILE (components) and KanjiVG (which element is the radical, its shape and position) into small files under `site/kanji/` (built only, not committed). The names are Kanji Nexus's own table, `tools/kanjinexus/radicals.json`: 214 radicals with Japanese names, English meanings, the names of their variant shapes (氵 さんずい) and of their usual shape by position (言 on the left: ごんべん), plus names for two KRADFILE stand-ins that are shown as they are (个 for ひとやね, 乞 for the top of 毎 and 気), because the exact shapes are rare characters many fonts lack. The build checks it and copies it to `site/kanji/radicals.json`.
 * **Limits:** the radical follows KANJIDIC2's classical (Kangxi) radical, which a few Japanese dictionaries file differently. Shape and position come from KanjiVG, which covers about 6,400 of the 10,400 kanji; the rest are named by the radical alone. Components are KRADFILE's flat list, not a tree: 語 has 五 and 口, not 吾.
@@ -282,7 +283,8 @@ site/
   index.html  stats.html  drill.html     markup only; each loads one module from js/pages/
   js/c8/theme/                           concatn8 family theme (tokens, shared components, font); a copied release, never edited here
   css/brand.css                          Kanji Nexus's colours in that theme
-  css/app.css                            styles several pages share (map switcher, Anki import)
+  css/app.css                            styles several pages share (map switcher, Anki import, kanji
+                                         details: breakdown, chips, lookup links, kanji pop-up)
   css/{map,stats,drill}.css              page-specific styles
   data/*.json                            starter sample
   js/core/
@@ -299,6 +301,10 @@ site/
                    switcher, its Data panel blocks, Anki import, sync plugins
     kanji-info.js  kanji breakdown: 部首 and component names, kanji sharing a component
                    (pure), and loading site/kanji/ (built at deploy, not committed)
+    breakdown-view.js  the breakdown and radical links as HTML, shared by the map
+                   inspector and the kanji pop-up
+    kanji-popup.js the kanji pop-up (Stats & Index, SRS drill): view-only details in a
+                   shared modal / bottom sheet
   js/c8/           shared concatn8 modules, copied from a ccn8-caleb/concatn8-modules
                    release; never edit them here (CI checks, tools/check-copy.sh)
     web-core/      prefs.js (language + theme), ui.js (toasts, modals, sheets, menus,
