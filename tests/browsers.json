@@ -33,7 +33,10 @@
       "ready": ".kpi-card",
       "steps": [
         { "see": ".kpi-card", "min": 4 },
-        { "see": "#components-card .component-row", "min": 3 }
+        { "click": "[data-view-mode='connections']" },
+        { "see": ".cluster-card" },
+        { "click": "[data-conn-view='components']" },
+        { "see": "#index-content-area .component-row", "min": 3 }
       ]
     }
   ]

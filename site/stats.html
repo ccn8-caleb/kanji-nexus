@@ -60,14 +60,6 @@
       </div>
     </section>
 
-    <section class="panel-card" id="components-card" hidden>
-      <div class="panel-header">
-        <h2 class="panel-title" data-ja="漢字をつなぐ部品" data-en="Shared Components">漢字をつなぐ部品</h2>
-        <span class="panel-hint" data-ja="同じ部首・部品を持つ漢字。クリックでマップを表示" data-en="Kanji in this map that share a radical or component. Click one to locate it in the Map">同じ部首・部品を持つ漢字。クリックでマップを表示</span>
-      </div>
-      <div class="component-list" id="component-list"></div>
-    </section>
-
     <section class="panel-card">
       <div class="index-controls">
         <div class="controls-top-row">
@@ -75,11 +67,15 @@
             <button type="button" class="mode-tab" data-view-mode="all" data-ja="すべて" data-en="All">すべて</button>
             <button type="button" class="mode-tab" data-view-mode="kanji" data-ja="親漢字" data-en="Primary Kanji">親漢字</button>
             <button type="button" class="mode-tab" data-view-mode="words" data-ja="熟語・語彙" data-en="Compounds">熟語・語彙</button>
-            <button type="button" class="mode-tab" data-view-mode="clusters" data-ja="クラスター別" data-en="Clusters">クラスター別</button>
+            <button type="button" class="mode-tab" data-view-mode="connections" data-ja="つながり" data-en="Connections">つながり</button>
           </div>
           <div class="search-box">
             <input type="search" id="index-search-input" data-placeholder-ja="漢字・読み・意味・メモで検索..." data-placeholder-en="Search kanji, reading, meaning, or notes...">
           </div>
+        </div>
+        <div class="mode-tabs" id="conn-view-tabs" hidden>
+          <button type="button" class="mode-tab" data-conn-view="clusters" data-ja="クラスター" data-en="Clusters">クラスター</button>
+          <button type="button" class="mode-tab" data-conn-view="components" data-ja="部品" data-en="Components">部品</button>
         </div>
         <div class="kana-bar" id="kana-row-bar"></div>
       </div>
