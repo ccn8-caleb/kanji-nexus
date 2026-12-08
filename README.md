@@ -60,7 +60,7 @@ Kanji Nexus turns your vocabulary notebook into a connected map. Each kanji is a
 | :--- | :--- |
 | **Map** | Add kanji and words, link related words (synonyms, antonyms, lookalikes…), and arrange them on a canvas. Undo and redo cover everything. |
 | **Stats & Index** | Your most connected kanji, tag and link counts, and an あ〜わ index of everything. A kanji opens its details in a pop-up; words and the Map buttons jump to the map. |
-| **SRS Drill** | Spaced-repetition flashcards (SM-2), Kanji → Reading or Reading → Kanji, filtered by tag or map. |
+| **SRS Drill** | Spaced-repetition flashcards (SM-2) in daily shares: the reviews due today and a set number of new cards a day. Kanji → Reading or Reading → Kanji (each on its own schedule), filtered by tag or map. |
 
 ### Screenshots
 
@@ -77,7 +77,7 @@ Kanji Nexus turns your vocabulary notebook into a connected map. Each kanji is a
 1. **Open [kanjinexus.concatn8.com](https://kanjinexus.concatn8.com).** The first visit opens a small sample map, so you can try everything before adding your own words.
 2. **Add a word** with **＋ Add** (or `N`). Type the reading in kana and convert it as usual: the meaning, reading and grammar tags fill in from the built-in dictionary.
 3. **Bring your Anki decks** from the map menu next to the logo → **Import Anki deck**. The file is read on your device and never uploaded.
-4. **Drill** on the SRS Drill page. Progress is saved after every card.
+4. **Drill** on the SRS Drill page: each day brings the reviews that are due and 10 new cards (you can change both). Progress is saved after every card.
 5. **Install it** (optional): ⋯ → **Install app** on Android, Chrome and Edge, or Share → **Add to Home Screen** on iPhone and iPad.
 
 ### Maps and Anki import
@@ -90,6 +90,9 @@ Kanji Nexus turns your vocabulary notebook into a connected map. Each kanji is a
 
 ### Drill sessions
 
+* **A session is today's share** of the cards the filters pick: the reviews that are due (most overdue first), then the day's new cards. **New / day** (default 10) and **Review cap / day** (default none) are in the drill's options and apply to the whole drill on this device, whatever you filter, so switching decks can't start extra new cards. Changing them updates the session in place. A drill day starts at 4:00, so a session after midnight counts for the evening before. When today's share is done, the drill says what tomorrow brings; **Practice ahead** goes on past the limits, with cards not due yet and new ones.
+* **Each direction has its own schedule:** answering Kanji → Reading doesn't move the Reading → Kanji card, and the other way round. Progress from before 0.8.0 is Kanji → Reading's.
+* How the drill is designed, and why: [decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md).
 * A drill session (queue, current card, count) is saved after every step and lasts until you finish it or press **Restart**. Leaving the page, reloading or closing the app doesn't lose it; changing the filters starts a new session.
 * **View in map** on a card opens the map with a **Back to drill** button that returns to the same card.
 * **Restart** starts the session over; **Reset SRS progress** (header) erases your review history.
@@ -218,7 +221,7 @@ node --test --experimental-test-coverage \
   --test-coverage-exclude='tests/**' --test-coverage-exclude='site/js/c8/**' tests/*.test.mjs
 ```
 
-The tests cover the pure modules (`schema`, `graph`, `ops`, `srs`, `examples`, `kanji-info`, `anki-parse`), the breakdown's HTML (`breakdown-view`, with a small DOM stub, `tests/dom-stub.mjs`) and check that `site/data` is in canonical form. Coverage on 2026-12-08:
+The tests cover the pure modules (`schema`, `graph`, `ops`, `srs` with the daily plan and forecast, `examples`, `kanji-info`, `anki-parse`), the breakdown's HTML (`breakdown-view`) and progress storage, with a small DOM stub (`tests/dom-stub.mjs`), and check that `site/data` is in canonical form. Coverage on 2026-12-08:
 
 | Module | Lines | Branches | Functions |
 | --- | ---: | ---: | ---: |
@@ -228,11 +231,11 @@ The tests cover the pure modules (`schema`, `graph`, `ops`, `srs`, `examples`, `
 | `core/ops.js` | 73% | 73% | 72% |
 | `core/kanji-info.js` | 81% | 97% | 67% |
 | `core/breakdown-view.js` | 92% | 79% | 90% |
-| `core/srs.js` | 65% | 63% | 36% |
+| `core/srs.js` | 93% | 79% | 85% |
 | `core/version.js` | 84% | 100% | 0% |
 | `core/examples.js` | 35% | 80% | 11% |
 | `import/anki-parse.js` | 29% | 50% | 25% |
-| **All 10** | **63%** | **80%** | **64%** |
+| **All 10** | **67%** | **82%** | **70%** |
 
 The pages, the store, sync and the map canvas (25 more modules) aren't unit-tested. The shared modules in `site/js/c8/` are tested in concatn8-modules. Add a test with every change to the modules above.
 
@@ -297,7 +300,7 @@ site/
     db.js          IndexedDB wrapper (maps + workspace), in-memory fallback
     maps-ui.js     map switcher, Manage maps dialog, downloads
     examples.js    example sentences: normalise, highlight, attach to the words a sentence contains
-    srs.js         SM-2 scheduling and progress storage
+    srs.js         SM-2 scheduling and progress storage, the daily plan and forecast
     hub.js         Kanji Nexus's side of the page shell: deep links, Back to drill, map
                    switcher, its Data panel blocks, Anki import, sync plugins
     kanji-info.js  kanji breakdown: 部首 and component names, kanji sharing a component
@@ -351,10 +354,11 @@ Maps live in **IndexedDB** (database `kanji-nexus`): store `maps` (one record pe
 
 | Key | Contents |
 | --- | --- |
-| `kanji_nexus_srs_v1` | drill progress by node ID (shared by all maps) |
+| `kanji_nexus_srs_v1` | drill progress by card: the node ID for Kanji → Reading, `r:` + the node ID for Reading → Kanji (shared by all maps). Each record: SM-2 state, `at` (last review), `intro` (first review), `imported` (from Anki, until reviewed here) |
 | `kanji_nexus_srs_meta` | `{ resetAt }`: when progress was last reset (sync drops older reviews) |
 | `kanji_nexus_drill_scope` | drill on this map or all maps |
-| `kanji_nexus_drill_session` | the saved drill session (filters, queue of node IDs, count, flipped) |
+| `kanji_nexus_drill_settings` | `{ newPerDay, reviewCap, showStreak }`: the drill's daily settings (this device) |
+| `kanji_nexus_drill_session` | the saved drill session (`v: 2`; filters, queue of node IDs, count, flipped). Sessions from before 0.8.0 are dropped once |
 | `kanji_nexus_return_to` | *sessionStorage*: this tab's map was opened from the drill (shows **Back to drill**) |
 | `kanji_nexus_lang` / `kanji_nexus_theme` | interface preferences |
 | `kanji_nexus_map_view` | map toggles (reveal all, readings, auto-link, auto-create) |

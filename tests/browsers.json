@@ -22,6 +22,8 @@
       "path": "drill.html",
       "ready": ".flashcard",
       "steps": [
+        { "see": "#srs-status-grid .stat-box", "min": 4 },
+        { "see": "#set-new-per-day", "only": "desktop" },
         { "click": ".reveal-btn-full" },
         { "see": ".rate-btn", "min": 4 },
         { "click": ".kanji-tap" },

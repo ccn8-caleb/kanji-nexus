@@ -1,15 +1,27 @@
-// Spaced-repetition progress (SM-2 variant), keyed by graph node id ("k:構", "w:構造").
-// Kept in its own localStorage key so the vocabulary data stays clean and portable.
+// Spaced-repetition progress (SM-2 variant), keyed by card: the graph node id for
+// Kanji → Reading ("k:構", "w:構造") and "r:" + the id for Reading → Kanji, its own
+// schedule (srsKey). Kept in its own localStorage key so the vocabulary data stays clean
+// and portable.
 //
-// Record: { reps, interval, ease, due, lapses, at? }. `at` is when the card was last
-// reviewed (records from before 0.6.4 have none). It lets two devices' progress merge
-// card by card: the later review already contains the earlier history.
+// Record: { reps, interval, ease, due, lapses, at?, intro?, imported? }. `at` is when the
+// card was last reviewed (records from before 0.6.4 have none). It lets two devices'
+// progress merge card by card: the later review already contains the earlier history.
+// `intro` is when it was first reviewed (from 0.8.0; older records have none and count
+// as started before today), so "new cards started today" travels with the progress.
+// `imported` marks a record carried over from Anki, until its first review here.
 // A reset is remembered as `resetAt` so a sync can't bring older reviews back.
+//
+// The daily plan (planToday) and the forecast (forecast) are pure functions of the
+// records, the deck and the settings (loadDrillSettings).
 
 import { STORAGE_KEYS } from './constants.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const META_KEY = 'kanji_nexus_srs_meta'; // { resetAt }
+const SETTINGS_KEY = 'kanji_nexus_drill_settings'; // see loadDrillSettings
+
+// The card key for a node in a direction: Reading → Kanji has its own schedule.
+export const srsKey = (id, direction = 'kanji-to-reading') => (direction === 'reading-to-kanji' ? `r:${id}` : id);
 
 export function loadSrs() {
   try {
@@ -58,11 +70,13 @@ export function remapSrs(idMap) {
   if (!entries.length) return;
   const records = loadSrs();
   let changed = false;
-  for (const [from, to] of entries) {
-    if (from in records && from !== to) {
-      if (!(to in records)) records[to] = records[from];
-      delete records[from];
-      changed = true;
+  for (const [id, toId] of entries) {
+    for (const [from, to] of [[id, toId], [srsKey(id, 'reading-to-kanji'), srsKey(toId, 'reading-to-kanji')]]) {
+      if (from in records && from !== to) {
+        if (!(to in records)) records[to] = records[from];
+        delete records[from];
+        changed = true;
+      }
     }
   }
   if (changed) saveSrs(records, { source: 'remap' });
@@ -97,8 +111,9 @@ export function mergeSrs(a, b) {
 export function nextSm2(record, quality, now = Date.now()) {
   let { reps, interval, ease, lapses } = record;
 
+  const intro = record.intro || now;
   if (quality === 1) {
-    return { reps: 0, interval: 0, ease: Math.max(1.3, ease - 0.2), lapses: (lapses || 0) + 1, due: now, at: now };
+    return { reps: 0, interval: 0, ease: Math.max(1.3, ease - 0.2), lapses: (lapses || 0) + 1, due: now, at: now, intro };
   }
 
   if (reps === 0) interval = quality === 4 ? 4 : 1;
@@ -111,5 +126,141 @@ export function nextSm2(record, quality, now = Date.now()) {
   if (quality === 2) ease = Math.max(1.3, ease - 0.15);
   if (quality === 4) ease += 0.15;
 
-  return { reps: reps + 1, interval, ease: Number(ease.toFixed(2)), lapses: lapses || 0, due: now + interval * DAY_MS, at: now };
+  return { reps: reps + 1, interval, ease: Number(ease.toFixed(2)), lapses: lapses || 0, due: now + interval * DAY_MS, at: now, intro };
+}
+
+// ---------------------------------------------------------------------------
+// Daily plan
+// ---------------------------------------------------------------------------
+// A drill day starts at 4:00 local time, as in Anki: a session after midnight still
+// counts for the evening before.
+export const DAY_START_HOUR = 4;
+
+// Midnight-free day number of a time (local), for comparing days.
+export function dayOf(ts) {
+  const d = new Date(ts - DAY_START_HOUR * 3_600_000);
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS);
+}
+// When drill day `n` (from dayOf) starts, local time.
+export function dayStart(n) {
+  const d = new Date(n * DAY_MS);
+  return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), DAY_START_HOUR).getTime();
+}
+
+// Never reviewed here: no record, or one that was never rated (Anki-imported cards are
+// carried-over reviews, so they aren't new). An "Again" keeps its card started.
+export const isNew = (rec) => !rec || (!rec.intro && !rec.reps && !rec.lapses && !rec.imported);
+
+// What was done on the day of `now`: cards started (first review) and cards reviewed
+// that were started before. Each card counts once, however often it was rated.
+export function doneToday(records, now = Date.now()) {
+  const today = dayOf(now);
+  let started = 0;
+  let reviewed = 0;
+  for (const rec of Object.values(records || {})) {
+    if (rec.intro && dayOf(rec.intro) === today) started++;
+    else if (rec.at && !rec.imported && dayOf(rec.at) === today) reviewed++;
+  }
+  return { started, reviewed };
+}
+
+export const DRILL_DEFAULTS = Object.freeze({ newPerDay: 10, reviewCap: null, showStreak: true });
+const clampInt = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(v))));
+
+// The drill's settings, checked: newPerDay 0–100; reviewCap null (no cap) or 1–999;
+// showStreak (shown unless turned off). This device only.
+export function cleanSettings(raw) {
+  const out = { ...DRILL_DEFAULTS };
+  if (Number.isFinite(Number(raw?.newPerDay)) && raw.newPerDay !== null && raw.newPerDay !== '') out.newPerDay = clampInt(raw.newPerDay, 0, 100);
+  if (raw?.reviewCap !== null && raw?.reviewCap !== '' && Number.isFinite(Number(raw?.reviewCap)) && Number(raw.reviewCap) > 0) out.reviewCap = clampInt(raw.reviewCap, 1, 999);
+  if (raw?.showStreak === false) out.showStreak = false;
+  return out;
+}
+
+export function loadDrillSettings() {
+  try {
+    return cleanSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
+  } catch (_) {
+    return { ...DRILL_DEFAULTS };
+  }
+}
+
+export function saveDrillSettings(patch) {
+  const next = cleanSettings({ ...loadDrillSettings(), ...patch });
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+  } catch (_) {}
+  return next;
+}
+
+// Today's cards from a deck (card keys, in deck order):
+//   reviews  due cards started before, most overdue first, up to what's left of the review cap
+//   fresh    new cards, up to what's left of today's new cards, shuffled with `random`
+// Cards in `keep` (already in the session) are taken first, so a plan made again later
+// in the day keeps the session's cards instead of swapping in others.
+export function planToday({ keys, records, settings = DRILL_DEFAULTS, now = Date.now(), keep = new Set(), random = Math.random }) {
+  const done = doneToday(records, now);
+  const reviewsLeft = settings.reviewCap == null ? Infinity : Math.max(0, settings.reviewCap - done.reviewed);
+  const newLeft = Math.max(0, settings.newPerDay - done.started);
+  const due = [];
+  const fresh = [];
+  for (const key of keys) {
+    const rec = records?.[key];
+    if (isNew(rec)) fresh.push(key);
+    else if (rec.due <= now) due.push(key);
+  }
+  const kept = (a, b) => keep.has(b) - keep.has(a);
+  due.sort((a, b) => kept(a, b) || records[a].due - records[b].due);
+  for (let i = fresh.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
+  }
+  fresh.sort(kept); // stable: shuffled, with kept cards first
+  return {
+    reviews: due.slice(0, reviewsLeft),
+    fresh: fresh.slice(0, newLeft),
+    // Beyond today's limits, for "practice ahead" and the forecast.
+    moreDue: Math.max(0, due.length - reviewsLeft),
+    unseen: fresh.length,
+    done,
+  };
+}
+
+// What's ahead for a deck at `newPerDay` new cards a day, if every review goes well
+// ("Good"): the day every card has been started (allStartedIn: days from today, 0 =
+// today; null when there are new cards but none a day), and expected reviews and new
+// cards for each of the next `days` days (perDay[0] is what's left today).
+export function forecast({ keys, records, newPerDay, now = Date.now(), days = 30 }) {
+  const today = dayOf(now);
+  const end = dayStart(today + days);
+  const perDay = Array.from({ length: days }, () => ({ reviews: 0, fresh: 0 }));
+  const dayIndex = (t) => Math.max(0, dayOf(t) - today);
+  const follow = (rec, from) => {
+    // Reviews of one card inside the window, answering "Good" each time.
+    let r = { ...freshRecord(), ...rec };
+    let t = Math.max(r.due, from);
+    while (t < end) {
+      perDay[dayIndex(t)].reviews++;
+      r = nextSm2(r, 3, t);
+      t = r.due;
+    }
+  };
+  let unseen = 0;
+  for (const key of keys) {
+    const rec = records?.[key];
+    if (isNew(rec)) unseen++;
+    else follow(rec, now);
+  }
+  const leftToday = Math.max(0, newPerDay - doneToday(records, now).started);
+  let left = unseen;
+  for (let d = 0; d < days && left > 0; d++) {
+    const n = Math.min(left, d === 0 ? leftToday : newPerDay);
+    const t = d === 0 ? now : dayStart(today + d) + 12 * 3_600_000; // midday
+    perDay[d].fresh = n;
+    for (let i = 0; i < n; i++) follow(nextSm2(freshRecord(), 3, t), t + 1);
+    left -= n;
+  }
+  let allStartedIn = 0;
+  if (unseen > leftToday) allStartedIn = newPerDay > 0 ? Math.ceil((unseen - leftToday) / newPerDay) : null;
+  return { unseen, allStartedIn, perDay };
 }
