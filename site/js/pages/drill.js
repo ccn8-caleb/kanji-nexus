@@ -14,6 +14,7 @@ import { isTyping, isCompact, onCompactChange } from '../c8/web-core/ui.js';
 import { initPage, navigate, openInMap, DRILL_SESSION_KEY } from '../core/hub.js';
 import { buildGraph } from '../core/graph.js';
 import { examplesHtml } from '../core/examples.js';
+import { openKanjiPopup, isKanjiPopupOpen } from '../core/kanji-popup.js';
 
 const $ = (id) => document.getElementById(id);
 const { store } = await initPage('drill');
@@ -230,6 +231,19 @@ function renderEmpty(stage) {
     </div>`;
 }
 
+// After the reveal, each kanji of the card's word can be tapped for its details (the
+// kanji pop-up). Before it, the word is plain text: a tap there flips the card.
+function tappableKanji(label) {
+  return [...label]
+    .map((ch) => (isKanji(ch) ? `<button type="button" class="kanji-tap" data-kanji-pop="${escapeHtml(ch)}">${escapeHtml(ch)}</button>` : escapeHtml(ch)))
+    .join('');
+}
+
+function kanjiChip(k) {
+  const sub = k.on[0] || k.kun[0];
+  return `<button type="button" class="ctx-chip" data-kanji-pop="${escapeHtml(k.label)}">${escapeHtml(k.label)}${sub ? ` <span class="ctx-sub">${escapeHtml(sub)}</span>` : ''}</button>`;
+}
+
 function contextChip(node, sub, color) {
   return `<button type="button" class="ctx-chip" data-jump-id="${escapeHtml(node.id)}" ${color ? `style="border-color:${color};"` : ''}>${escapeHtml(node.label)}${
     sub ? ` <span class="ctx-sub">${escapeHtml(sub)}</span>` : ''
@@ -244,7 +258,7 @@ function renderBack(card) {
   if (card.kind === 'word') {
     const parents = g.parents.get(card.id).map((pid) => g.kanji.get(pid));
     if (parents.length) {
-      boxes.push(box(t('構成親漢字 (クリックでマップ)', 'Constituent Kanji (Click for Map)'), parents.map((k) => contextChip(k, k.on[0] || k.kun[0])).join('')));
+      boxes.push(box(t('構成親漢字 (クリックで詳細)', 'Constituent Kanji (Click for details)'), parents.map(kanjiChip).join('')));
     }
     const links = g.linksOf.get(card.id);
     if (links.length) {
@@ -276,7 +290,7 @@ function renderBack(card) {
   const reveal =
     state.direction === 'kanji-to-reading'
       ? `<div class="answer-reading">${escapeHtml(card.reading || t('読み未登録', 'No reading saved'))}</div>`
-      : `<div class="answer-kanji-reveal">${escapeHtml(card.label)}</div>`;
+      : `<div class="answer-kanji-reveal">${tappableKanji(card.label)}</div>`;
   return `
     <div class="answer-divider"></div>
     <div class="answer-panel">
@@ -312,7 +326,7 @@ function renderCard() {
 
   const front =
     state.direction === 'kanji-to-reading'
-      ? `<div class="prompt-hero">${escapeHtml(card.label)}</div>${tags}${hint}`
+      ? `<div class="prompt-hero">${state.flipped ? tappableKanji(card.label) : escapeHtml(card.label)}</div>${tags}${hint}`
       : `<div class="prompt-reading-hero">${escapeHtml(card.reading || '—')}</div>
          <div class="prompt-mask">${escapeHtml([...card.label].map((ch) => (isKanji(ch) ? '〇' : ch)).join(''))}</div>
          ${tags}
@@ -387,6 +401,13 @@ async function refilter(patch) {
 }
 
 document.querySelector('main').addEventListener('click', (e) => {
+  // A kanji (only there after the reveal) opens its details and does nothing else: the
+  // card neither flips nor advances; only a rating moves the drill on.
+  const pop = e.target.closest('[data-kanji-pop]');
+  if (pop) {
+    const card = state.queue[0];
+    return openKanjiPopup(pop.dataset.kanjiPop, { graph: card?.graph || store.graph, openInMap: (id) => openInMap(id, { from: 'drill' }) });
+  }
   const jump = e.target.closest('[data-jump-id]');
   if (jump) return openInMap(jump.dataset.jumpId, { from: 'drill' });
   const r = e.target.closest('[data-rate]');
@@ -420,7 +441,8 @@ $('btn-reset-srs').addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (isTyping() || !state.queue.length) return;
+  // With a kanji's details open, keys belong to it: no flipping or rating behind it.
+  if (isTyping() || !state.queue.length || isKanjiPopupOpen()) return;
   if (e.code === 'Space' || e.key === 'Enter') {
     if (!state.flipped) {
       e.preventDefault();

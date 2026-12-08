@@ -400,24 +400,6 @@ html, body {
   gap: 14px;
 }
 
-.kanji-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border-radius: 8px;
-  border: 1.5px solid var(--accent-primary);
-  background: rgba(37, 99, 235, 0.08);
-  color: var(--text-main);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.kanji-chip:hover {
-  background: rgba(37, 99, 235, 0.18);
-}
-
 .hint-chip {
   padding: 2px 8px;
   border-radius: 999px;
@@ -497,31 +479,6 @@ html, body {
   background: var(--bg-surface);
 }
 
-.dict-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.dict-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 9px;
-  border-radius: 7px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-elevated);
-  color: var(--text-main);
-  text-decoration: none;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.dict-link:hover {
-  border-color: var(--accent-primary);
-  color: var(--accent-primary);
-}
-
 .danger-zone {
   border-top: 1px solid var(--border-color);
   padding-top: 12px;
@@ -583,104 +540,6 @@ html, body {
   font-size: 11px;
   padding: 2px 7px;
   cursor: default;
-}
-
-/* ================= KANJI BREAKDOWN (部首・部品) ================= */
-.breakdown[hidden],
-.radical-links[hidden] {
-  display: none;
-}
-.breakdown .muted {
-  font-size: 12px;
-}
-.bd-radical {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.bd-shape {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  border: 1.5px solid var(--accent-purple);
-  background: color-mix(in srgb, var(--accent-purple) 10%, transparent);
-  color: var(--text-main);
-  font-size: 26px;
-  line-height: 1;
-  cursor: pointer;
-}
-.bd-shape.active,
-.comp-chip.active {
-  background: var(--accent-purple);
-  color: #fff;
-}
-.bd-name {
-  font-weight: 700;
-}
-.bd-en {
-  color: var(--text-muted);
-  font-size: 12px;
-}
-.comp-chip {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-elevated);
-  color: var(--text-main);
-  cursor: pointer;
-}
-.comp-chip:hover {
-  border-color: var(--accent-purple);
-}
-.comp-chip.is-radical {
-  border-color: var(--accent-purple);
-  border-width: 1.5px;
-}
-.comp-chip.alone {
-  opacity: 0.75;
-}
-.comp-char {
-  font-size: 16px;
-  font-weight: 600;
-}
-.comp-name {
-  font-size: 11px;
-  color: inherit;
-  opacity: 0.8;
-}
-.comp-count {
-  font-size: 10px;
-  font-weight: 700;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--accent-purple);
-  color: #fff;
-}
-.comp-chip.active .comp-count {
-  background: #fff;
-  color: var(--accent-purple);
-}
-.bd-facts {
-  margin-top: 6px;
-}
-.bd-meaning {
-  font-size: 13px;
-}
-.bd-family {
-  margin-top: 8px;
-  padding: 8px;
-  border-radius: 8px;
-  border: 1px dashed var(--accent-purple);
-}
-.bd-family-title {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-muted);
-  margin-bottom: 6px;
 }
 
 /* ================= SUMMARY VIEW (phone inspector, read-first) ================= */
@@ -1022,7 +881,6 @@ html, body {
   height: 18px;
   color: var(--accent-primary);
 }
-.dict-link .icon,
 .summary-actions .icon {
   width: 15px;
   height: 15px;

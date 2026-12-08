@@ -8,6 +8,7 @@ import { escapeHtml, toHiragana, fold, joinReadings } from '../c8/web-core/util.
 import { t, tr, onPrefsChange } from '../c8/web-core/prefs.js';
 import { bindImeField } from '../c8/web-core/ui.js';
 import { initPage, openInMap } from '../core/hub.js';
+import { openKanjiPopup } from '../core/kanji-popup.js';
 import { componentIndex, componentInfo, glyph, loadBasics, cachedBasics } from '../core/kanji-info.js';
 
 const $ = (id) => document.getElementById(id);
@@ -59,7 +60,7 @@ function renderAnalytics(graph) {
   $('top-hubs-list').innerHTML = ranked.length
     ? ranked
         .map(({ k, count }) => `
-          <div class="hub-bar-row" data-jump-id="${escapeHtml(k.id)}">
+          <div class="hub-bar-row" data-kanji-pop="${escapeHtml(k.label)}">
             <div class="hub-kanji-badge" style="border-color: ${k.color};">${escapeHtml(k.label)}</div>
             <div class="hub-track"><div class="hub-fill" style="width: ${Math.max(8, Math.round((count / max) * 100))}%; background: ${k.color};"></div></div>
             <div class="hub-count">${count}${t('語', '')}</div>
@@ -127,7 +128,7 @@ function renderComponentGroups(graph, q) {
           <div class="component-text"><span class="component-name">${escapeHtml(name)}</span><span class="component-count">${t(`${labels.length}字`, `${labels.length} kanji`)}</span></div>
           <div class="component-kanji">${labels
             .map((l) => byLabel.get(l))
-            .map((k) => `<button type="button" class="cluster-node-btn primary" style="border-color: ${k.color};" data-jump-id="${escapeHtml(k.id)}">${escapeHtml(k.label)}</button>`)
+            .map((k) => `<button type="button" class="cluster-node-btn primary" style="border-color: ${k.color};" data-kanji-pop="${escapeHtml(k.label)}">${escapeHtml(k.label)}</button>`)
             .join('')}</div>
         </div>`;
     })
@@ -157,7 +158,7 @@ function renderClusters(graph, q) {
           <div class="index-grid">${list
             .map((c) => `
               <div class="cluster-card">
-                <div class="cluster-row">${c.kanji.map((k) => `<button type="button" class="cluster-node-btn primary" style="border-color: ${k.color};" data-jump-id="${escapeHtml(k.id)}">${escapeHtml(k.label)}</button>`).join('')}</div>
+                <div class="cluster-row">${c.kanji.map((k) => `<button type="button" class="cluster-node-btn primary" style="border-color: ${k.color};" data-kanji-pop="${escapeHtml(k.label)}">${escapeHtml(k.label)}</button>`).join('')}</div>
                 <div class="cluster-row">${c.words.map((w) => `<button type="button" class="cluster-node-btn" data-jump-id="${escapeHtml(w.id)}">${escapeHtml(w.label)} <span class="reading">${escapeHtml(w.reading)}</span></button>`).join('')}</div>
               </div>`)
             .join('')}</div>
@@ -171,7 +172,7 @@ function renderClusters(graph, q) {
 function kanjiCard(graph, k) {
   const kids = graph.children.get(k.id).map((wid) => graph.words.get(wid));
   return `
-    <article class="entry-card" data-jump-id="${escapeHtml(k.id)}">
+    <article class="entry-card" data-kanji-pop="${escapeHtml(k.label)}">
       <div class="entry-top">
         <div class="entry-main">
           <div class="kanji-avatar" style="border-color: ${k.color};">${escapeHtml(k.label)}</div>
@@ -180,7 +181,7 @@ function kanjiCard(graph, k) {
             <div class="entry-reading">${escapeHtml(kanjiReadingFull(k) || t('読み未登録', 'No reading saved'))}</div>
           </div>
         </div>
-        <span class="jump-pill">${t('マップ', 'Map')}${icon('external')}</span>
+        <span class="jump-pill" data-jump-id="${escapeHtml(k.id)}">${t('マップ', 'Map')}${icon('external')}</span>
       </div>
       ${kids.length ? `<div class="mini-chips">${kids.slice(0, 8).map((w) => `<span class="mini-chip" data-jump-id="${escapeHtml(w.id)}">${escapeHtml(w.label)}</span>`).join('')}</div>` : ''}
       ${k.notes ? `<div class="entry-note">${escapeHtml(k.notes)}</div>` : ''}
@@ -204,7 +205,7 @@ function wordCard(graph, w) {
       </div>
       ${w.meaning ? `<div class="entry-meaning">${escapeHtml(w.meaning)}</div>` : ''}
       <div class="mini-chips">
-        ${parents.map((k) => `<span class="mini-chip kanji-ref" data-jump-id="${escapeHtml(k.id)}">${escapeHtml(k.label)}</span>`).join('')}
+        ${parents.map((k) => `<span class="mini-chip kanji-ref" data-kanji-pop="${escapeHtml(k.label)}">${escapeHtml(k.label)}</span>`).join('')}
         ${w.tags.map((id) => `<span class="mini-chip tag-badge">${tr(tagMeta(id))}</span>`).join('')}
         ${graph.linksOf
           .get(w.id)
@@ -262,8 +263,11 @@ function renderAll() {
 // Events (delegated, so re-rendering never needs to re-bind)
 // ---------------------------------------------------------------------------
 document.querySelector('main').addEventListener('click', (e) => {
-  const jump = e.target.closest('[data-jump-id]');
-  if (jump) return openInMap(jump.dataset.jumpId);
+  // The nearest target wins: a kanji chip inside a word card opens the kanji, the Map pill
+  // inside a kanji card opens the map.
+  const target = e.target.closest('[data-jump-id], [data-kanji-pop]');
+  if (target?.dataset.kanjiPop) return openKanjiPopup(target.dataset.kanjiPop, { graph: store.graph, openInMap: (id) => openInMap(id) });
+  if (target) return openInMap(target.dataset.jumpId);
 
   const tag = e.target.closest('[data-filter-tag]')?.dataset.filterTag;
   if (tag) {
