@@ -6,6 +6,8 @@
 //	kanjinexus import <backup.json> [dir]   split an app backup into data files
 //	kanjinexus dict build <jmdict.json> <out>  dictionary shards for the app (CI)
 //	kanjinexus dict fill  <jmdict.json> [dir]  fill missing word meanings in data
+//	kanjinexus kanji build <kanjidic2.json> <kradfile.json> <radkfile.json> <kanjivg.xml> <out>
+//	                                            部首 and component data for the app (CI)
 //
 // dir defaults to site/data (relative to the repo root).
 package main
@@ -25,7 +27,8 @@ func usage() {
   kanjinexus prune  [dir]
   kanjinexus import <backup.json> [dir]
   kanjinexus dict build <jmdict-eng.json> <out-dir>
-  kanjinexus dict fill  <jmdict-eng.json> [dir]`)
+  kanjinexus dict fill  <jmdict-eng.json> [dir]
+  kanjinexus kanji build <kanjidic2-en.json> <kradfile.json> <radkfile.json> <kanjivg.xml> <out-dir>`)
 	os.Exit(2)
 }
 
@@ -152,6 +155,14 @@ func main() {
 			usage()
 		}
 		if err != nil {
+			die(err)
+		}
+
+	case "kanji":
+		if len(args) < 6 || args[0] != "build" {
+			usage()
+		}
+		if err := kanjiBuild(args[1], args[2], args[3], args[4], args[5]); err != nil {
 			die(err)
 		}
 

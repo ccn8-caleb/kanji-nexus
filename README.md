@@ -35,8 +35,8 @@
 
 | | |
 | --- | --- |
-| **Version** | 0.6.9 (alpha), live at [kanjinexus.concatn8.com](https://kanjinexus.concatn8.com) |
-| **Tests** | 18 unit tests. Coverage of the 7 app modules they load: **55% of lines**, 74% of branches, 61% of functions. The pages themselves have no automated tests yet. [Details](#tests-and-coverage) |
+| **Version** | 0.6.15 (alpha), live at [kanjinexus.concatn8.com](https://kanjinexus.concatn8.com) |
+| **Tests** | 26 unit tests, plus Go tests for the build tool. Coverage of the 9 app modules they load: **58% of lines**, 79% of branches, 60% of functions. The pages themselves have no automated tests yet. [Details](#tests-and-coverage) |
 | **Browsers** | Checked in Chrome on desktop. Others not checked yet. [Details](#browsers-and-pwa) |
 | **PWA** | Installable, and every page works offline after one visit |
 | **Your data** | Stays in your browser. Optional sync to a hidden folder in your own Google Drive |
@@ -44,7 +44,7 @@
 ## Contents
 
 - [Using Kanji Nexus](#using-kanji-nexus)
-  - [Screenshots](#screenshots) · [Getting started](#getting-started) · [Maps and Anki import](#maps-and-anki-import) · [Drill sessions](#drill-sessions) · [Dictionary](#dictionary) · [On desktop and tablet](#on-desktop-and-tablet) · [On phones](#on-phones) · [Your data](#your-data)
+  - [Screenshots](#screenshots) · [Getting started](#getting-started) · [Maps and Anki import](#maps-and-anki-import) · [Drill sessions](#drill-sessions) · [Dictionary](#dictionary) · [Kanji breakdown](#kanji-breakdown-部首部品) · [On desktop and tablet](#on-desktop-and-tablet) · [On phones](#on-phones) · [Your data](#your-data)
 - [Browsers and PWA](#browsers-and-pwa)
 - [Developing](#developing)
   - [Running it locally](#running-it-locally) · [Tests and coverage](#tests-and-coverage) · [Data format](#data-format) · [Maintenance tool](#maintenance-tool-go) · [Code layout](#code-layout) · [Versions and releases](#versions-and-releases)
@@ -103,6 +103,18 @@ Typing a new word in the add form looks it up in a built-in **JMdict** dictionar
 * **Where it shows:** the meaning is stored in the word's `meaning` field and shown in the inspector, stats index and drill. On the Reading → Kanji side of the drill it's a hint for telling homophones apart. Search covers meanings ("structure" finds 構造).
 * **No server involved.** At deploy time CI downloads the latest [jmdict-simplified](https://github.com/scriptin/jmdict-simplified) release and `kanjinexus dict build` splits it into one small file per first character under `site/dict/` (built only, not committed). The app fetches just the file it needs; files you've used keep working offline.
 * **Local development:** without `site/dict/` the lookup simply stays quiet. To try it locally, download a `jmdict-eng-*.json.tgz` release, extract it, and run `go run ./tools/kanjinexus dict build <jmdict-eng.json> site/dict`.
+
+### Kanji breakdown (部首・部品)
+
+Opening a kanji shows what it's made of, in Japanese or English:
+
+* **部首 (radical):** the dictionary radical, named the way Japanese dictionaries name it in *this* kanji. The name follows its shape and position: 海 → 氵 さんずい, 語 → 言 ごんべん, but 警 → 言 げん; 初's 刀 is かたな, 列's 刂 is りっとう. It also shows the radical's number (1–214), its English meaning and where it sits (偏 left, 冠 top, 繞 wrap…).
+* **部品 (components):** every component of the kanji (語 → 口 五 言), with its name, and stroke count, grade, frequency and English meanings.
+* **Component links:** each component shows how many other kanji in this map share it. Tap one (or the radical) to light those kanji up on the map with dotted purple links from the selected kanji, and list them. Moving to one of them keeps the component chosen, so you can walk the whole 氵 family; choosing a kanji without it clears it. Nothing is stored in the map.
+* **Stats → Shared components** ranks the components that connect the most kanji in the open map (single strokes like 一 and 丨 are left out).
+* **Where the data comes from:** at deploy time `kanjinexus kanji build` combines KANJIDIC2 (radical, strokes, grade, frequency, meanings), KRADFILE/RADKFILE (components) and KanjiVG (which element is the radical, its shape and position) into small files under `site/kanji/` (built only, not committed). The names are Kanji Nexus's own table, `tools/kanjinexus/radicals.json`: 214 radicals with Japanese names, English meanings, the names of their variant shapes (氵 さんずい) and of their usual shape by position (言 on the left: ごんべん), plus names for two KRADFILE stand-ins that are shown as they are (个 for ひとやね, 乞 for the top of 毎 and 気), because the exact shapes are rare characters many fonts lack. The build checks it and copies it to `site/kanji/radicals.json`.
+* **Limits:** the radical follows KANJIDIC2's classical (Kangxi) radical, which a few Japanese dictionaries file differently. Shape and position come from KanjiVG, which covers about 6,400 of the 10,400 kanji; the rest are named by the radical alone. Components are KRADFILE's flat list, not a tree: 語 has 五 and 口, not 吾.
+* **Local development:** without `site/kanji/` the section doesn't appear (and the browser console shows the missing files). Run `tools/kanji-data.sh` to build it: it downloads the latest [jmdict-simplified](https://github.com/scriptin/jmdict-simplified/releases) and [KanjiVG](https://github.com/KanjiVG/kanjivg/releases) releases with `gh` and runs `kanjinexus kanji build`. CI uses the same script for the deploy and the browser tests.
 
 ### On desktop and tablet
 
@@ -199,11 +211,12 @@ python3 -m http.server -d site 8000
 
 ```bash
 node --test tests/*.test.mjs                                   # what CI runs
+go test ./...                                                  # the Go tool (CI runs it with gofmt and go vet)
 node --test --experimental-test-coverage \
   --test-coverage-exclude='tests/**' --test-coverage-exclude='site/js/c8/**' tests/*.test.mjs
 ```
 
-The tests cover the pure modules (`schema`, `graph`, `ops`, `srs`, `examples`, `anki-parse`) and check that `site/data` is in canonical form. Coverage on 2026-12-01:
+The tests cover the pure modules (`schema`, `graph`, `ops`, `srs`, `examples`, `kanji-info`, `anki-parse`) and check that `site/data` is in canonical form. Coverage on 2026-12-08:
 
 | Module | Lines | Branches | Functions |
 | --- | ---: | ---: | ---: |
@@ -211,10 +224,12 @@ The tests cover the pure modules (`schema`, `graph`, `ops`, `srs`, `examples`, `
 | `core/constants.js` | 78% | 100% | 50% |
 | `core/graph.js` | 75% | 91% | 50% |
 | `core/ops.js` | 73% | 73% | 72% |
+| `core/kanji-info.js` | 77% | 96% | 61% |
 | `core/srs.js` | 65% | 63% | 36% |
+| `core/version.js` | 84% | 100% | 0% |
 | `core/examples.js` | 35% | 80% | 11% |
 | `import/anki-parse.js` | 29% | 50% | 25% |
-| **All 7** | **55%** | **74%** | **61%** |
+| **All 9** | **58%** | **79%** | **60%** |
 
 The pages, the store, sync and the map canvas (26 more modules) aren't unit-tested. The shared modules in `site/js/c8/` are tested in concatn8-modules. Add a test with every change to the modules above.
 
@@ -253,6 +268,8 @@ go run ./tools/kanjinexus prune                   # drop dangling links and stal
 go run ./tools/kanjinexus import backup.json      # replace site/data with an app backup
 go run ./tools/kanjinexus dict build <jmdict-eng.json> site/dict   # dictionary files (CI does this)
 go run ./tools/kanjinexus dict fill  <jmdict-eng.json>             # add missing meanings to site/data
+go run ./tools/kanjinexus kanji build <kanjidic2-en.json> <kradfile.json> <radkfile.json> <kanjivg.xml> site/kanji
+                                                  # 部首 and component files (CI does this, via tools/kanji-data.sh)
 ```
 
 To update the starter sample from the app: edit it in the browser, then **💾 Data → Download .json**. Run `import` on the file, then `lint`, and commit. The Go formatter and the app's serializer produce identical bytes, so diffs only show real changes.
@@ -279,6 +296,8 @@ site/
     srs.js         SM-2 scheduling and progress storage
     hub.js         Kanji Nexus's side of the page shell: deep links, Back to drill, map
                    switcher, its Data panel blocks, Anki import, sync plugins
+    kanji-info.js  kanji breakdown: 部首 and component names, kanji sharing a component
+                   (pure), and loading site/kanji/ (built at deploy, not committed)
   js/c8/           shared concatn8 modules, copied from a ccn8-caleb/concatn8-modules
                    release; never edit them here (CI checks, tools/check-copy.sh)
     web-core/      prefs.js (language + theme), ui.js (toasts, modals, sheets, menus,
@@ -293,13 +312,14 @@ site/
     config.js      Kanji Nexus's settings for them: storage prefix, default language,
                    theme colours, service worker, dictionary location, Google client ID,
                    the shell's pages, version and credits
-  js/pages/        stats.js, drill.js, map/{main,canvas,inspector,layout}.js
+  js/pages/        stats.js, drill.js, map/{main,canvas,inspector,breakdown,layout}.js
   js/sync/         transfer/sync plugins (see below)
   js/cleanup/      Clean up this map: scan.js (pure: find issues, apply fixes), ui.js (dialog)
   js/import/       Anki import: anki-ui.js (dialog), anki-parse.js (pure: fields, furigana,
                    scheduling → SRS), anki-worker.js (zip + zstd + SQLite off the main thread),
                    vendor/ (sql.js, fzstd; cached on first use, not precached)
-tools/kanjinexus/  Go CLI for site/data
+tools/kanjinexus/  Go CLI for site/data, and the dictionary and kanji files CI builds;
+                   radicals.json is the 部首 name table (the one hand-edited copy)
 ```
 
 Some rules the code follows:
@@ -353,6 +373,7 @@ Maps live in **IndexedDB** (database `kanji-nexus`): store `maps` (one record pe
 Kanji Nexus is [MIT licensed](LICENSE). It's part of the [concatn8](https://concatn8.com) family of apps, alongside Reibun, Avalon, Shaberi and Katachi.
 
 - **Dictionary:** [JMdict](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project), property of the Electronic Dictionary Research and Development Group, used under its [licence](https://www.edrdg.org/edrdg/licence.html) (CC BY-SA 4.0), via [jmdict-simplified](https://github.com/scriptin/jmdict-simplified).
+- **Kanji breakdown:** [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) and [KRADFILE/RADKFILE](https://www.edrdg.org/krad/kradinf.html), property of the Electronic Dictionary Research and Development Group, used under its [licence](https://www.edrdg.org/edrdg/licence.html) (CC BY-SA 4.0), via jmdict-simplified; [KanjiVG](https://kanjivg.tagaini.net) © Ulrich Apel, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 - **Font:** a Latin subset of [Inter](https://rsms.me/inter/) (SIL Open Font License, `site/js/c8/theme/inter-LICENSE.txt`).
 - **Icons:** [Lucide](https://lucide.dev) (ISC).
 - **Bundled libraries:** [d3-force](https://d3js.org/d3-force) (ISC) for layout; [sql.js](https://github.com/sql-js/sql.js) (MIT) and [fzstd](https://github.com/101arrowz/fzstd) (MIT) for Anki import, loaded only when you import.

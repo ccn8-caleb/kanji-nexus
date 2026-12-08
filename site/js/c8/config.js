@@ -31,6 +31,7 @@ export default {
     version: { app: APP_VERSION, build: BUILD, date: BUILD_DATE, changelog: CHANGELOG_URL },
     credits: [
       { ja: '辞書データ', en: 'Dictionary data', html: '<a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener noreferrer">JMdict</a> © <a href="https://www.edrdg.org/edrdg/licence.html" target="_blank" rel="noopener noreferrer">EDRDG, CC BY-SA 4.0</a>' },
+      { ja: '漢字データ', en: 'Kanji data', html: '<a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" target="_blank" rel="noopener noreferrer">KANJIDIC2</a>, <a href="https://www.edrdg.org/krad/kradinf.html" target="_blank" rel="noopener noreferrer">KRADFILE</a> © <a href="https://www.edrdg.org/edrdg/licence.html" target="_blank" rel="noopener noreferrer">EDRDG, CC BY-SA 4.0</a>; <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener noreferrer">KanjiVG</a> © Ulrich Apel, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>' },
     ],
   },
 };

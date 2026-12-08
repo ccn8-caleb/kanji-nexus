@@ -7,6 +7,7 @@ import { escapeHtml, toHiragana, fold, joinReadings } from '../c8/web-core/util.
 import { t, tr, onPrefsChange } from '../c8/web-core/prefs.js';
 import { bindImeField } from '../c8/web-core/ui.js';
 import { initPage, openInMap } from '../core/hub.js';
+import { componentIndex, componentInfo, glyph, loadBasics, cachedBasics } from '../core/kanji-info.js';
 
 const $ = (id) => document.getElementById(id);
 const { store } = await initPage('stats');
@@ -75,6 +76,39 @@ function renderAnalytics(graph) {
   $('linktype-dist-chips').innerHTML = Object.entries(LINK_TYPES)
     .map(([k, m]) => `<span class="dist-chip static"><span class="dot" style="background: ${m.color};"></span>${tr(m)} <strong>${linkCounts[k]}</strong></span>`)
     .join('');
+}
+
+// ---------------------------------------------------------------------------
+// Shared components: the radicals and components that link the most kanji in this map
+// ---------------------------------------------------------------------------
+const MAX_COMPONENTS = 12;
+
+function renderComponents(graph) {
+  const basics = cachedBasics();
+  $('components-card').hidden = !basics;
+  if (!basics) return;
+  const byLabel = new Map([...graph.kanji.values()].map((k) => [k.label, k]));
+  const rows = [...componentIndex(basics.parts, basics.components, byLabel.keys())]
+    .filter(([, labels]) => labels.length >= 2)
+    .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+    .slice(0, MAX_COMPONENTS);
+  $('component-list').innerHTML = rows.length
+    ? rows
+        .map(([c, labels]) => {
+          const info = componentInfo(basics.table, basics.components, c);
+          const name = t(info.ja || info.en || '', info.en || info.ja || '');
+          return `
+            <div class="component-row">
+              <div class="component-badge">${escapeHtml(glyph(basics.table, c))}</div>
+              <div class="component-text"><span class="component-name">${escapeHtml(name)}</span><span class="component-count">${t(`${labels.length}字`, `${labels.length} kanji`)}</span></div>
+              <div class="component-kanji">${labels
+                .map((l) => byLabel.get(l))
+                .map((k) => `<button type="button" class="cluster-node-btn primary" style="border-color: ${k.color};" data-jump-id="${escapeHtml(k.id)}">${escapeHtml(k.label)}</button>`)
+                .join('')}</div>
+            </div>`;
+        })
+        .join('')
+    : `<div class="panel-hint">${t('共通の部品を持つ漢字はまだありません。', 'No kanji in this map share a component yet.')}</div>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -212,6 +246,7 @@ function renderAll() {
   const graph = store.graph;
   renderKpis(graph);
   renderAnalytics(graph);
+  renderComponents(graph);
   renderKanaBar();
   renderIndex();
 }
@@ -255,3 +290,6 @@ bindImeField($('index-search-input'), (value) => {
 store.subscribe(renderAll);
 onPrefsChange(renderAll);
 renderAll();
+loadBasics()
+  .then(() => renderComponents(store.graph))
+  .catch((err) => console.warn('[kanji] shared components unavailable:', err.message));

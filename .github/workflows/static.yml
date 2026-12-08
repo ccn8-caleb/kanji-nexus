@@ -37,6 +37,11 @@ jobs:
         run: tools/check-copy.sh site/js/c8
       - name: Browser tests are unedited
         run: tools/check-copy.sh tests/c8
+      - name: Go formatting, vet and tests
+        run: |
+          test -z "$(gofmt -l tools)" || { gofmt -l tools; exit 1; }
+          go vet ./...
+          go test ./...
       - name: Lint data
         run: go run ./tools/kanjinexus lint
       - name: Check data formatting
@@ -103,11 +108,15 @@ jobs:
       - name: Install bh
         run: go install github.com/ccn8-caleb/build-helpers/cmd/bh@${{ env.BH_VERSION }}
       # A stamped copy, as the build job makes it, so the offline test checks the
-      # real precache.
+      # real precache. It gets the kanji breakdown data the deploy builds, so the map
+      # and stats steps exercise it (the dictionary isn't needed by any step).
       - name: Stamp a copy of the site
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           cp -r site "$RUNNER_TEMP/site"
-          bh static stamp "$RUNNER_TEMP/site" "${GITHUB_SHA::12}" -x dict -x js/import/vendor
+          tools/kanji-data.sh "$RUNNER_TEMP/site/kanji"
+          bh static stamp "$RUNNER_TEMP/site" "${GITHUB_SHA::12}" -x dict -x kanji -x js/import/vendor
       # Chrome and Edge come with the runner image; Playwright brings its own
       # Chromium, Firefox and WebKit.
       - name: Install Playwright
@@ -155,13 +164,19 @@ jobs:
           gh release download --repo scriptin/jmdict-simplified --pattern 'jmdict-eng-[0-9]*.json.tgz' --dir "$RUNNER_TEMP/jmdict"
           tar -xzf "$RUNNER_TEMP"/jmdict/*.tgz -C "$RUNNER_TEMP/jmdict"
           go run ./tools/kanjinexus dict build "$RUNNER_TEMP"/jmdict/jmdict-eng-*.json site/dict
+      # Kanji breakdown (部首 and components): KANJIDIC2, KRADFILE and RADKFILE from
+      # jmdict-simplified and KanjiVG, written to site/kanji/ (tools/kanji-data.sh).
+      - name: Build kanji breakdown
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/kanji-data.sh site/kanji
       # bh: the shared deploy helpers (github.com/ccn8-caleb/build-helpers).
       - name: Install bh
         run: go install github.com/ccn8-caleb/build-helpers/cmd/bh@${{ env.BH_VERSION }}
       # Versioned asset URLs (so Cloudflare/browsers never mix two deploys) and the
       # service worker's version + offline precache list. See `bh static stamp --help`.
       - name: Stamp deploy
-        run: bh static stamp site "${GITHUB_SHA::12}" -x dict -x js/import/vendor
+        run: bh static stamp site "${GITHUB_SHA::12}" -x dict -x kanji -x js/import/vendor
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:

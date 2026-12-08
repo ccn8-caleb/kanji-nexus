@@ -462,6 +462,56 @@ body {
   border-color: var(--accent-primary);
 }
 
+/* ================= SHARED COMPONENTS ================= */
+.component-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.component-row {
+  display: grid;
+  grid-template-columns: 38px minmax(90px, 160px) 1fr;
+  align-items: center;
+  gap: 10px;
+}
+.component-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 2px solid var(--accent-purple);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+}
+.component-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.component-name {
+  font-weight: 700;
+  font-size: 13px;
+}
+.component-count {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.component-kanji {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+@media (max-width: 600px) {
+  .component-row {
+    grid-template-columns: 38px 1fr;
+  }
+  .component-kanji {
+    grid-column: 1 / -1;
+  }
+}
+
 /* ================= SMALL UTILITIES (replacing old inline styles) ================= */
 .index-results-header {
   display: flex;
@@ -510,4 +560,8 @@ body {
 .jump-pill .icon {
   width: 12px;
   height: 12px;
+}
+
+#components-card[hidden] {
+  display: none;
 }

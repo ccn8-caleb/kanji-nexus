@@ -24,11 +24,13 @@ session can't read that repository, say so before starting.
 - Pages read data from `store.graph` and change it only through
   `store.edit((doc) => ops.…)`, which gives undo, persistence and cross-tab sync.
   Don't write to the doc any other way.
-- Tooling is Go (`tools/kanjinexus`), stdlib only. Run `gofmt` and `go vet`. CI runs
+- Tooling is Go (`tools/kanjinexus`), stdlib only. Run `gofmt`, `go vet` and `go test ./...`
+  (CI runs all three). The 部首 name table is `tools/kanjinexus/radicals.json`, the one
+  hand-edited copy: the build checks it and ships it as `site/kanji/radicals.json`. CI runs
   `go run ./tools/kanjinexus lint` and `fmt -check`; run both after touching
   `site/data`. The Go formatter and the app's serializer must produce identical bytes.
 - Unit tests: `node --test tests/*.test.mjs` (CI runs them). They cover the pure
-  modules (`schema.js`, `graph.js`, `ops.js`, `srs.js`, `kana.js`, `anki-parse.js`) and
+  modules (`schema.js`, `graph.js`, `ops.js`, `srs.js`, `kana.js`, `kanji-info.js`, `anki-parse.js`) and
   check `site/data` is in canonical form. Add a test with every change to those modules.
 - Run locally: `docker compose up -d` → http://localhost:8888.
 - Deploy: CI stamps the site with `bh static stamp` and checks the changelog with
@@ -37,7 +39,8 @@ session can't read that repository, say so before starting.
 - Browser tests: `tests/c8/browsers/` is a copied concatn8-modules release (never edit
   it; refresh it with that repository's `tools/vendor.sh tests/c8`), and
   `tests/browsers.json` lists the pages, a `ready` selector for each and the steps that
-  exercise them. CI's `browsers` job runs them, once per change (every push to
+  exercise them (the map and stats steps need the kanji breakdown data, which CI builds
+  into the tested copy with `tools/kanji-data.sh`). CI's `browsers` job runs them, once per change (every push to
   development; on master only for code development hasn't already passed), in Chromium, Chrome, Edge, Firefox and
   WebKit on a stamped copy, and the build needs it. When a page or its main action
   changes, update its steps in the same change. How to run them locally and what to do

@@ -7,6 +7,9 @@
       "steps": [
         { "click": "#nodes-layer .node-primary" },
         { "see": "#inspector-panel.open" },
+        { "see": "#insp-breakdown .bd-radical" },
+        { "click": "#insp-breakdown .bd-shape" },
+        { "see": "#insp-breakdown .bd-family" },
         { "click": "#btn-close-inspector" },
         { "click": "[data-set-lang='en']", "only": "desktop" },
         { "click": "#hub-tab-more", "only": "phone" },
@@ -27,7 +30,10 @@
     {
       "path": "stats.html",
       "ready": ".kpi-card",
-      "steps": [{ "see": ".kpi-card", "min": 4 }]
+      "steps": [
+        { "see": ".kpi-card", "min": 4 },
+        { "see": "#components-card .component-row", "min": 3 }
+      ]
     }
   ]
 }
