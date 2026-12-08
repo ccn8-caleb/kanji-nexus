@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  radicalInfo, componentInfo, componentsOf, isRadicalComponent, kanjiWith, componentIndex, gradeLabel, glyph, radicalLinks,
+  radicalInfo, componentInfo, componentsOf, isRadicalComponent, kanjiWith, componentIndex, gradeLabel, glyph, radicalLinks, lookupTarget, detailFile, hasDetailFile,
 } from '../site/js/core/kanji-info.js';
 
 const table = JSON.parse(readFileSync(new URL('../tools/kanjinexus/radicals.json', import.meta.url), 'utf8'));
@@ -92,6 +92,49 @@ test('radical links: its dictionary page, both Wikipedias, and Wiktionary for it
   // Every radical has a 漢字辞典オンライン page (夂 and 夊 share one there).
   assert.ok(table.radicals.every((r) => /^bushu\d{5}$/.test(r.jitenon)));
   assert.equal(table.radicals[33].jitenon, table.radicals[34].jitenon);
+});
+
+test('lookup links follow the chosen component, and the 部首 when none is chosen', () => {
+  const rad = radicalInfo(table, { r: 149, f: '言', p: 'left' }); // 語
+  const urls = (x) => x.links.map((l) => l.url);
+  // Nothing chosen, or the 部首 itself: the 部首's links.
+  for (const chosen of [null, '言']) {
+    const x = lookupTarget(table, components, rad, chosen);
+    assert.deepEqual([x.kind, x.n, x.shape, x.ja], ['radical', 149, '言', 'ごんべん']);
+    assert.deepEqual(urls(x), urls({ links: radicalLinks(table, rad) }));
+  }
+  // A component that is a radical: that radical's links, in its shape here.
+  const mouth = lookupTarget(table, components, rad, '口');
+  assert.deepEqual([mouth.kind, mouth.n, mouth.shape], ['radical', 30, '口']);
+  assert.ok(urls(mouth).includes('https://en.wikipedia.org/wiki/Radical_30'));
+  const water = lookupTarget(table, components, radicalInfo(table, { r: 140, f: '艹', p: 'top' }), '氵'); // 漢
+  assert.deepEqual([water.n, water.ja], [85, 'さんずい']);
+  assert.ok(urls(water).includes(`https://en.wiktionary.org/wiki/${encodeURIComponent('氵')}`));
+  // A component that is a kanji: the kanji dictionaries and Wiktionary.
+  const five = lookupTarget(table, components, rad, '五');
+  assert.equal(five.kind, 'component');
+  assert.ok(five.links.some((l) => l.name === '漢字ペディア' && l.url.includes(encodeURIComponent('五'))));
+  assert.equal(five.links.at(-1).url, `https://en.wiktionary.org/wiki/${encodeURIComponent('五')}`);
+  // A stand-in: Wiktionary for the shape it means.
+  const hito = lookupTarget(table, components, rad, '个');
+  assert.deepEqual([hito.kind, hito.ja], ['component', 'ひとやね']);
+  assert.deepEqual(urls(hito), [`https://en.wiktionary.org/wiki/${encodeURIComponent('𠆢')}`]);
+  // Another shape (katakana in KRADFILE): Wiktionary.
+  assert.deepEqual(urls(lookupTarget(table, components, rad, 'マ')), [`https://en.wiktionary.org/wiki/${encodeURIComponent('マ')}`]);
+  // No 部首 known and nothing chosen; no data.
+  assert.equal(lookupTarget(table, components, null, null), null);
+  assert.equal(lookupTarget(null, components, rad, '口'), null);
+});
+
+test('detail files: one per block of 256 code points, and only those the data lists', () => {
+  assert.equal(detailFile('海'), '6d.json');
+  assert.equal(detailFile('々'), '30.json');
+  assert.equal(detailFile('𠆢'), '201.json');
+  const basics = { files: new Set(['4e.json', '6d.json']) };
+  assert.ok(hasDetailFile(basics, '海'));
+  assert.ok(!hasDetailFile(basics, '々')); // written with kanji, but no entry in its block
+  // Data built before the list: every file is assumed to be there.
+  assert.ok(hasDetailFile({ files: null }, '々'));
 });
 
 test('grades', () => {

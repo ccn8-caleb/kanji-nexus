@@ -15,6 +15,7 @@ import { initPage, navigate, openInMap, DRILL_SESSION_KEY } from '../core/hub.js
 import { buildGraph } from '../core/graph.js';
 import { examplesHtml } from '../core/examples.js';
 import { openKanjiPopup, isKanjiPopupOpen } from '../core/kanji-popup.js';
+import { loadBasics, loadDetail } from '../core/kanji-info.js';
 
 const $ = (id) => document.getElementById(id);
 const { store } = await initPage('drill');
@@ -304,8 +305,23 @@ function renderBack(card) {
     </div>`;
 }
 
+// The kanji pop-up's breakdown needs a small data file per block of kanji, which the
+// service worker keeps once loaded. Loading those of the next cards' kanji ahead lets a
+// session that goes offline (a phone on a train) still show them. Nothing is loaded
+// when the data isn't installed; failures are left to the pop-up, which says so.
+const PRELOAD_CARDS = 20;
+function preloadDetails() {
+  const chars = new Set();
+  for (const card of state.queue.slice(0, PRELOAD_CARDS)) for (const ch of card.label) if (isKanji(ch)) chars.add(ch);
+  if (!chars.size) return;
+  loadBasics()
+    .then((basics) => basics && Promise.all([...chars].map(loadDetail)))
+    .catch(() => {});
+}
+
 function renderCard() {
   const stage = $('card-stage');
+  preloadDetails();
   if (!state.queue.length) return renderEmpty(stage);
 
   const card = state.queue[0];

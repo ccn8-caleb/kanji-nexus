@@ -16,6 +16,7 @@ const { store } = await initPage('stats');
 
 // viewMode: all | kanji | words | connections; connView (inside connections): clusters | components
 const state = { viewMode: 'all', connView: 'clusters', kanaRow: 'all', tagFilter: 'all', search: '' };
+let basicsFailed = false; // the kanji breakdown data couldn't be loaded (offline)
 
 function kanaRowOf(reading) {
   const first = toHiragana(String(reading || '').trim())[0];
@@ -107,7 +108,11 @@ function renderComponentGroups(graph, q) {
   if (!basics) {
     label.textContent = '';
     return `<div class="panel-hint empty">${
-      basics === null ? t('部品のデータがありません。', 'Component data is not available.') : t('読み込み中…', 'Loading…')
+      basics === null
+        ? t('部品のデータがありません。', 'Component data is not available.')
+        : basicsFailed
+          ? t('オフラインのため部品を表示できません。オンラインで一度開くと、オフラインでも表示されます。', "Components can't be shown offline. Open them once online and they'll show offline too.")
+          : t('読み込み中…', 'Loading…')
     }</div>`;
   }
   const byLabel = new Map([...graph.kanji.values()].map((k) => [k.label, k]));
@@ -306,7 +311,13 @@ bindImeField($('index-search-input'), (value) => {
 store.subscribe(renderAll);
 onPrefsChange(renderAll);
 renderAll();
-// The 部品 view needs the kanji breakdown data; load it up front and redraw when it lands.
+// The 部品 view needs the kanji breakdown data; load it up front and redraw when it lands
+// (or when it can't: offline before it was ever loaded).
+const showingComponents = () => state.viewMode === 'connections' && state.connView === 'components';
 loadBasics()
-  .then(() => state.viewMode === 'connections' && state.connView === 'components' && renderIndex())
-  .catch((err) => console.warn('[kanji] components unavailable:', err.message));
+  .then(() => showingComponents() && renderIndex())
+  .catch((err) => {
+    console.warn('[kanji] components unavailable:', err.message);
+    basicsFailed = true;
+    if (showingComponents()) renderIndex();
+  });

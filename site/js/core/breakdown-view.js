@@ -1,7 +1,8 @@
 // The kanji breakdown as HTML, shared by the map inspector (pages/map/breakdown.js) and the
 // kanji pop-up (core/kanji-popup.js): the 部首 (named by shape and position), the
 // components with how many other kanji share each, strokes/grade/frequency/meanings, the
-// chosen component's family, and the "look up the radical" links. Styles: css/app.css.
+// chosen component's family, and the lookup links (about the chosen component, else the
+// 部首). Styles: css/app.css.
 //
 // The caller wires the clicks: [data-component] toggles the chosen component, and each
 // family kanji is drawn by familyChip(label), so the inspector can select it on the map
@@ -11,21 +12,32 @@ import { escapeHtml } from '../c8/web-core/util.js';
 import { t } from '../c8/web-core/prefs.js';
 import { icon } from '../c8/web-core/icons.js';
 import {
-  POSITIONS, radicalInfo, componentInfo, componentsOf, isRadicalComponent, kanjiWith, gradeLabel, glyph, radicalLinks,
+  POSITIONS, radicalInfo, componentInfo, componentsOf, isRadicalComponent, kanjiWith, gradeLabel, glyph, lookupTarget,
   loadBasics, cachedBasics, loadDetail, cachedDetail,
 } from './kanji-info.js';
 
 // The data for kanji `label`: calls back synchronously when it's already loaded (callers
 // re-render often), otherwise once it arrives. got(basics, detail): basics null = not
-// installed. Offline before it was ever loaded, nothing is drawn (logged).
-export function withBreakdownData(label, got) {
+// installed. failed(): it couldn't be loaded (offline, for a kanji never opened online).
+export function withBreakdownData(label, got, failed = () => {}) {
   const basics = cachedBasics();
   const detail = cachedDetail(label);
   if (basics !== undefined && detail !== undefined) return got(basics, detail);
   Promise.all([loadBasics(), loadDetail(label)])
     .then(([b, d]) => got(b, d))
-    .catch((err) => console.warn('[kanji] breakdown unavailable:', err.message));
+    .catch((err) => {
+      console.warn('[kanji] breakdown unavailable:', err.message);
+      failed();
+    });
 }
+
+// HTML inside the breakdown's field group when its data couldn't be loaded.
+export const unavailableHtml = () => `
+  <label class="field-label">${t('部首・部品', 'Radical & components')}</label>
+  <div class="muted bd-unavailable">${t(
+    'オフラインのため表示できません。オンラインで一度開いた漢字は、オフラインでも表示されます。',
+    "Not available offline. Kanji you've opened once online show here offline too."
+  )}</div>`;
 
 // HTML inside the breakdown's field group, or '' when there's nothing to show.
 //   label: the kanji; labels: the kanji of the map, for counts and families;
@@ -93,15 +105,19 @@ export function breakdownHtml(basics, detail, { label, labels, component, family
   return html;
 }
 
-// HTML inside the "look up the radical" field group (built like the dictionary links), or ''.
-export function radicalLinksHtml(basics, detail) {
+// HTML inside the lookup links' field group (built like the dictionary links), or '':
+// links about the component chosen in the breakdown, else about the kanji's 部首.
+export function lookupLinksHtml(basics, detail, chosen = null) {
   const table = basics?.table;
   const rad = table ? radicalInfo(table, detail) : null;
-  const links = radicalLinks(table, rad);
-  if (!links.length) return '';
+  const target = lookupTarget(table, basics?.components, rad, chosen);
+  if (!target?.links.length) return '';
+  const what = `${escapeHtml(glyph(table, target.shape))}${target.ja ? ` ${escapeHtml(target.ja)}` : ''}`;
+  const isRadical = target.kind === 'radical' && target.n === rad?.n;
+  const title = isRadical ? t(`部首を調べる（${what}）`, `Look up the radical (${what})`) : t(`部品を調べる（${what}）`, `Look up the component (${what})`);
   return `
-    <label class="field-label">${t(`部首を調べる（${escapeHtml(glyph(table, rad.shape))} ${escapeHtml(rad.ja)}）`, `Look up the radical (${escapeHtml(glyph(table, rad.shape))} ${escapeHtml(rad.ja)})`)}</label>
-    <div class="dict-links">${links
+    <label class="field-label">${title}</label>
+    <div class="dict-links">${target.links
       .map((d) => `<a class="dict-link" href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(d.name)}${icon('external')}</a>`)
       .join('')}</div>`;
 }
@@ -109,6 +125,6 @@ export function radicalLinksHtml(basics, detail) {
 // Dictionary links for a kanji or word: the same markup as the inspector's.
 export function dictLinksHtml(links) {
   return `<div class="dict-links">${links
-    .map((d) => `<a class="dict-link" href="${d.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(d.name)}${icon('external')}</a>`)
+    .map((d) => `<a class="dict-link" href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(d.name)}${icon('external')}</a>`)
     .join('')}</div>`;
 }
