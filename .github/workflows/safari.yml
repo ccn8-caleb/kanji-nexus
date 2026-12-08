@@ -33,10 +33,13 @@ jobs:
         with:
           node-version: 22
       - name: Stamp a copy of the site
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           go install github.com/ccn8-caleb/build-helpers/cmd/bh@${{ env.BH_VERSION }}
           cp -r site "$RUNNER_TEMP/site"
-          "$(go env GOPATH)/bin/bh" static stamp "$RUNNER_TEMP/site" "${GITHUB_SHA::12}" -x dict -x js/import/vendor
+          tools/kanji-data.sh "$RUNNER_TEMP/site/kanji"
+          "$(go env GOPATH)/bin/bh" static stamp "$RUNNER_TEMP/site" "${GITHUB_SHA::12}" -x dict -x kanji -x js/import/vendor
       - name: Start safaridriver
         run: |
           sudo safaridriver --enable
