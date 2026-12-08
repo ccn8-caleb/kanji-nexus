@@ -25,6 +25,7 @@ A milestone release. Opening a kanji now shows what it's made of: its 部首, na
 
 - The data is built at deploy time, like the dictionary: KANJIDIC2, KRADFILE/RADKFILE and KanjiVG, combined by `kanjinexus kanji build` with Kanji Nexus's own radical name table (214 radicals). The app fetches it as needed, and what you've opened keeps working offline.
 - KanjiVG covers about 6,400 of the 10,400 kanji. For the rest, the radical is named on its own (みず rather than さんずい). A few Japanese dictionaries file some kanji under a different radical than KANJIDIC2 does.
+- The browser tests take concatn8-modules 0.1.10's copy, which counts WebKit's wording of a failed request as one while offline. Before it, the offline check failed in WebKit and iPhone whenever the drill opened a kanji whose details had never been loaded, which the app handles (the breakdown stays hidden).
 
 ## [0.6.14] — 2026-12-01 — Main features tested offline
 
