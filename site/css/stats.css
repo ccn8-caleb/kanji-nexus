@@ -259,6 +259,13 @@ body {
   background: var(--bg-surface);
 }
 
+#conn-view-tabs {
+  align-self: flex-start;
+}
+#conn-view-tabs[hidden] {
+  display: none;
+}
+
 .kana-bar {
   display: flex;
   align-items: center;
@@ -462,7 +469,7 @@ body {
   border-color: var(--accent-primary);
 }
 
-/* ================= SHARED COMPONENTS ================= */
+/* ================= CONNECTIONS → 部品 (components) ================= */
 .component-list {
   display: flex;
   flex-direction: column;
@@ -560,8 +567,4 @@ body {
 .jump-pill .icon {
   width: 12px;
   height: 12px;
-}
-
-#components-card[hidden] {
-  display: none;
 }

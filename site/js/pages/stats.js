@@ -1,5 +1,6 @@
 // Stats & Index page: KPIs, top kanji hubs, tag/link breakdowns, and a searchable
-// gojūon / cluster index. Read-only view over the shared graph.
+// gojūon index of kanji and words, plus つながり (Connections): kanji grouped by shared
+// compounds (clusters) or by a shared component (部品). Read-only view over the shared graph.
 
 import { icon } from '../c8/web-core/icons.js';
 import { GRAMMAR_TAGS, LINK_TYPES, KANA_ROWS } from '../core/constants.js';
@@ -12,7 +13,8 @@ import { componentIndex, componentInfo, glyph, loadBasics, cachedBasics } from '
 const $ = (id) => document.getElementById(id);
 const { store } = await initPage('stats');
 
-const state = { viewMode: 'all', kanaRow: 'all', tagFilter: 'all', search: '' };
+// viewMode: all | kanji | words | connections; connView (inside connections): clusters | components
+const state = { viewMode: 'all', connView: 'clusters', kanaRow: 'all', tagFilter: 'all', search: '' };
 
 function kanaRowOf(reading) {
   const first = toHiragana(String(reading || '').trim())[0];
@@ -79,39 +81,6 @@ function renderAnalytics(graph) {
 }
 
 // ---------------------------------------------------------------------------
-// Shared components: the radicals and components that link the most kanji in this map
-// ---------------------------------------------------------------------------
-const MAX_COMPONENTS = 12;
-
-function renderComponents(graph) {
-  const basics = cachedBasics();
-  $('components-card').hidden = !basics;
-  if (!basics) return;
-  const byLabel = new Map([...graph.kanji.values()].map((k) => [k.label, k]));
-  const rows = [...componentIndex(basics.parts, basics.components, byLabel.keys())]
-    .filter(([, labels]) => labels.length >= 2)
-    .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
-    .slice(0, MAX_COMPONENTS);
-  $('component-list').innerHTML = rows.length
-    ? rows
-        .map(([c, labels]) => {
-          const info = componentInfo(basics.table, basics.components, c);
-          const name = t(info.ja || info.en || '', info.en || info.ja || '');
-          return `
-            <div class="component-row">
-              <div class="component-badge">${escapeHtml(glyph(basics.table, c))}</div>
-              <div class="component-text"><span class="component-name">${escapeHtml(name)}</span><span class="component-count">${t(`${labels.length}字`, `${labels.length} kanji`)}</span></div>
-              <div class="component-kanji">${labels
-                .map((l) => byLabel.get(l))
-                .map((k) => `<button type="button" class="cluster-node-btn primary" style="border-color: ${k.color};" data-jump-id="${escapeHtml(k.id)}">${escapeHtml(k.label)}</button>`)
-                .join('')}</div>
-            </div>`;
-        })
-        .join('')
-    : `<div class="panel-hint">${t('共通の部品を持つ漢字はまだありません。', 'No kanji in this map share a component yet.')}</div>`;
-}
-
-// ---------------------------------------------------------------------------
 // Index
 // ---------------------------------------------------------------------------
 function renderKanaBar() {
@@ -126,6 +95,43 @@ function matchesKanji(k, q) {
 function matchesWord(w, q) {
   const tagOk = state.tagFilter === 'all' || w.tags.includes(state.tagFilter);
   return tagOk && (!q || fold(`${w.label} ${w.reading} ${w.meaning} ${w.notes}`).includes(q));
+}
+
+// 部品: each component shared by two or more kanji in this map, most shared first. Search
+// matches the component, its name or meaning, or a kanji in its group; the kana bar
+// filters by the component's Japanese name (さ: さんずい).
+function renderComponentGroups(graph, q) {
+  const basics = cachedBasics();
+  const label = $('index-count-label');
+  if (!basics) {
+    label.textContent = '';
+    return `<div class="panel-hint empty">${
+      basics === null ? t('部品のデータがありません。', 'Component data is not available.') : t('読み込み中…', 'Loading…')
+    }</div>`;
+  }
+  const byLabel = new Map([...graph.kanji.values()].map((k) => [k.label, k]));
+  const rows = [...componentIndex(basics.parts, basics.components, byLabel.keys())]
+    .filter(([, labels]) => labels.length >= 2)
+    .map(([c, labels]) => ({ c, labels, info: componentInfo(basics.table, basics.components, c) }))
+    .filter(({ c, labels, info }) => !q || fold(`${c} ${glyph(basics.table, c)} ${info.ja || ''} ${info.en || ''} ${labels.join('')}`).includes(q))
+    .filter(({ info }) => state.kanaRow === 'all' || kanaRowOf(info.ja) === state.kanaRow)
+    .sort((a, b) => b.labels.length - a.labels.length || a.c.localeCompare(b.c));
+  label.textContent = t(`${rows.length} 部品`, `${rows.length} components`);
+  if (!rows.length) return `<div class="panel-hint empty">${t('一致する部品がありません。', 'No matching components.')}</div>`;
+  return `<div class="component-list">${rows
+    .map(({ c, labels, info }) => {
+      const name = t(info.ja || info.en || '', info.en || info.ja || '');
+      return `
+        <div class="component-row">
+          <div class="component-badge">${escapeHtml(glyph(basics.table, c))}</div>
+          <div class="component-text"><span class="component-name">${escapeHtml(name)}</span><span class="component-count">${t(`${labels.length}字`, `${labels.length} kanji`)}</span></div>
+          <div class="component-kanji">${labels
+            .map((l) => byLabel.get(l))
+            .map((k) => `<button type="button" class="cluster-node-btn primary" style="border-color: ${k.color};" data-jump-id="${escapeHtml(k.id)}">${escapeHtml(k.label)}</button>`)
+            .join('')}</div>
+        </div>`;
+    })
+    .join('')}</div>`;
 }
 
 function renderClusters(graph, q) {
@@ -214,10 +220,12 @@ function renderIndex() {
   const q = fold(state.search.trim());
   $('btn-clear-filters').hidden = !(q || state.kanaRow !== 'all' || state.tagFilter !== 'all');
   document.querySelectorAll('[data-view-mode]').forEach((tab) => tab.classList.toggle('active', tab.dataset.viewMode === state.viewMode));
+  $('conn-view-tabs').hidden = state.viewMode !== 'connections';
+  document.querySelectorAll('[data-conn-view]').forEach((tab) => tab.classList.toggle('active', tab.dataset.connView === state.connView));
 
   const area = $('index-content-area');
-  if (state.viewMode === 'clusters') {
-    area.innerHTML = renderClusters(graph, q);
+  if (state.viewMode === 'connections') {
+    area.innerHTML = state.connView === 'components' ? renderComponentGroups(graph, q) : renderClusters(graph, q);
     return;
   }
 
@@ -246,7 +254,6 @@ function renderAll() {
   const graph = store.graph;
   renderKpis(graph);
   renderAnalytics(graph);
-  renderComponents(graph);
   renderKanaBar();
   renderIndex();
 }
@@ -270,6 +277,11 @@ document.querySelector('main').addEventListener('click', (e) => {
     renderKanaBar();
     return renderIndex();
   }
+  const conn = e.target.closest('[data-conn-view]')?.dataset.connView;
+  if (conn) {
+    state.connView = conn;
+    return renderIndex();
+  }
   const mode = e.target.closest('[data-view-mode]')?.dataset.viewMode;
   if (mode) {
     state.viewMode = mode;
@@ -290,6 +302,7 @@ bindImeField($('index-search-input'), (value) => {
 store.subscribe(renderAll);
 onPrefsChange(renderAll);
 renderAll();
+// The 部品 view needs the kanji breakdown data; load it up front and redraw when it lands.
 loadBasics()
-  .then(() => renderComponents(store.graph))
-  .catch((err) => console.warn('[kanji] shared components unavailable:', err.message));
+  .then(() => state.viewMode === 'connections' && state.connView === 'components' && renderIndex())
+  .catch((err) => console.warn('[kanji] components unavailable:', err.message));

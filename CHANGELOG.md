@@ -17,7 +17,7 @@ A milestone release. Opening a kanji now shows what it's made of: its 部首, na
 - **部品 (components):** every component of the kanji with its name, plus stroke count, grade, frequency rank and English meanings.
 - **Component links:** each component shows how many other kanji in this map share it. Tap one, or the radical, to light those kanji up on the map with dotted links and list them. Moving to one of them keeps the component, so you can walk the whole family. Nothing is saved to the map.
 - **部首を調べる (look up the radical):** under the dictionary links, links to the radical's page on 漢字辞典オンライン (every kanji filed under it), its Japanese and English Wikipedia articles, and the Wiktionary entry for the shape it takes in this kanji (氵 rather than 水).
-- **Stats → Shared components:** the radicals and components that connect the most kanji in the open map.
+- **Stats & Index → つながり (Connections):** the Clusters tab becomes つながり, with two views: クラスター (kanji joined by shared compounds, as before) and 部品 (kanji joined by a shared component). 部品 lists every component two or more kanji in the map share, most shared first, and works with the search box and the kana bar.
 - Credits for the new data (KANJIDIC2 and KRADFILE, © EDRDG, CC BY-SA 4.0; KanjiVG, © Ulrich Apel, CC BY-SA 3.0) under the version in the Data panel.
 
 ### Notes
