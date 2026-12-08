@@ -7,6 +7,10 @@
       "steps": [
         { "click": "#nodes-layer .node-primary" },
         { "see": "#inspector-panel.open" },
+        { "see": "#insp-breakdown .bd-radical" },
+        { "see": "#insp-radical-links .dict-link", "min": 4 },
+        { "click": "#insp-breakdown .bd-shape" },
+        { "see": "#insp-breakdown .bd-family" },
         { "click": "#btn-close-inspector" },
         { "click": "[data-set-lang='en']", "only": "desktop" },
         { "click": "#hub-tab-more", "only": "phone" },
@@ -20,6 +24,9 @@
       "steps": [
         { "click": ".reveal-btn-full" },
         { "see": ".rate-btn", "min": 4 },
+        { "click": ".kanji-tap" },
+        { "see": "#kanji-popup.open .kp-char" },
+        { "click": "#kanji-popup [data-close-modal]" },
         { "click": ".rate-good" },
         { "see": ".reveal-btn-full" }
       ]
@@ -27,7 +34,17 @@
     {
       "path": "stats.html",
       "ready": ".kpi-card",
-      "steps": [{ "see": ".kpi-card", "min": 4 }]
+      "steps": [
+        { "see": ".kpi-card", "min": 4 },
+        { "click": "[data-view-mode='kanji']" },
+        { "click": ".entry-card[data-kanji-pop] .entry-title" },
+        { "see": "#kanji-popup.open [data-kp-slot='breakdown'] .bd-radical" },
+        { "click": "#kanji-popup [data-close-modal]" },
+        { "click": "[data-view-mode='connections']" },
+        { "see": ".cluster-card" },
+        { "click": "[data-conn-view='components']" },
+        { "see": "#index-content-area .component-row", "min": 3 }
+      ]
     }
   ]
 }

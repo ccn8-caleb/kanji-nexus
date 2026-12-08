@@ -6,6 +6,8 @@ import { escapeHtml, fold, joinReadings } from '../../c8/web-core/util.js';
 import { getPos, setPos } from './layout.js';
 import { icon } from '../../c8/web-core/icons.js';
 import { isCompact } from '../../c8/web-core/ui.js';
+import { kanjiId } from '../../core/graph.js';
+import { cachedBasics, kanjiWith } from '../../core/kanji-info.js';
 
 const MIN_SCALE = 0.2;
 const MAX_SCALE = 2.8;
@@ -15,6 +17,7 @@ export function createCanvas({ store, view, onTap, onBackgroundTap, onCameraChan
   const elWorld = document.getElementById('world');
   const elEdgesParent = document.getElementById('edges-primary-layer');
   const elEdgesLateral = document.getElementById('edges-lateral-layer');
+  const elEdgesComponent = document.getElementById('edges-component-layer');
   const elNodes = document.getElementById('nodes-layer');
   const elZoom = document.getElementById('zoom-level-text');
   const elInspector = document.getElementById('inspector-panel');
@@ -154,6 +157,9 @@ export function createCanvas({ store, view, onTap, onBackgroundTap, onCameraChan
     if (view.revealAll) graph.words.forEach((_, wid) => visibleWords.add(wid));
 
     const sel = view.selectedId;
+    // Component links: every kanji sharing the chosen component lights up with the selection.
+    const family = componentFamily(graph);
+    family.forEach((id) => hiKanji.add(id));
     if (graph.kanji.has(sel)) {
       hiKanji.add(sel);
       for (const wid of graph.children.get(sel)) {
@@ -172,6 +178,16 @@ export function createCanvas({ store, view, onTap, onBackgroundTap, onCameraChan
       }
     }
     return { visibleWords, hiKanji, hiWords, hasFocus: Boolean(sel) };
+  }
+
+  // Kanji ids (other than the selection) that share view.component with the selected kanji.
+  function componentFamily(graph) {
+    const parts = cachedBasics()?.parts;
+    if (!view.component || !parts || !graph.kanji.has(view.selectedId)) return [];
+    const labels = [...graph.kanji.values()].map((k) => k.label);
+    return kanjiWith(parts, labels, view.component)
+      .map(kanjiId)
+      .filter((id) => id !== view.selectedId);
   }
 
   // -------------------------------------------------------------------------
@@ -241,6 +257,16 @@ export function createCanvas({ store, view, onTap, onBackgroundTap, onCameraChan
       if (pa && pb) lateralPaths += `<path class="edge-lateral" stroke="${LINK_TYPES[type].color}" d="${curve(pa, pb, 0.18)}" />`;
     }
     elEdgesLateral.innerHTML = lateralPaths;
+
+    let componentPaths = '';
+    const selPos = graph.kanji.has(sel) ? posOf(doc, sel) : null;
+    if (selPos) {
+      for (const id of componentFamily(graph)) {
+        const p = posOf(doc, id);
+        if (p) componentPaths += `<path class="edge-component" d="${curve(selPos, p, 0.12)}" />`;
+      }
+    }
+    elEdgesComponent.innerHTML = componentPaths;
 
     let html = '';
     for (const k of graph.kanji.values()) {

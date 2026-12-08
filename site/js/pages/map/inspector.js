@@ -12,6 +12,7 @@ import { attachKanaInput } from '../../c8/japanese/kana.js';
 import { settle, getPos } from './layout.js';
 import { examplesHtml } from '../../core/examples.js';
 import { lookup, pickEntry, meaningText, tagsFor } from '../../c8/japanese/dict.js';
+import { BREAKDOWN_SLOT, RADICAL_LINKS_SLOT, fillBreakdown } from './breakdown.js';
 
 const elPanel = document.getElementById('inspector-panel');
 const elBody = document.getElementById('inspector-body');
@@ -178,11 +179,14 @@ function renderSummary(ctx, node, common) {
     </div>
     ${meaning ? `<div class="summary-meaning">${escapeHtml(meaning)}</div>` : ''}
     ${node.notes ? `<div class="summary-notes">${escapeHtml(node.notes)}</div>` : ''}
+    ${isKanji ? BREAKDOWN_SLOT : ''}
     ${!isKanji && node.examples.length ? `<div class="field-group"><label class="field-label">${t('例文', 'Examples')}</label>${examplesHtml(node.examples, node.label, { limit: 8 })}</div>` : ''}
     ${related}
-    ${common.dict}`;
+    ${common.dict}
+    ${isKanji ? RADICAL_LINKS_SLOT : ''}`;
 
   elBody.querySelectorAll('[data-jump-node]').forEach((b) => b.addEventListener('click', () => ctx.select(b.dataset.jumpNode, { center: true })));
+  if (isKanji) fillBreakdown(ctx, node);
   elBody.querySelector('[data-insp="edit"]').addEventListener('click', () => {
     view.inspectorMode = 'edit';
     renderInspector(ctx);
@@ -225,6 +229,7 @@ function renderKanji(ctx, node, common) {
         ${hintChips(hints.kun, 'data-add-kun')}
       </div>
     </div>
+    ${BREAKDOWN_SLOT}
     ${common.color}
     <div class="field-group">
       <label class="field-label">${t('学習メモ', 'Study Notes')}</label>
@@ -239,6 +244,7 @@ function renderKanji(ctx, node, common) {
       }</div>
     </div>
     ${common.dict}
+    ${RADICAL_LINKS_SLOT}
     ${common.danger}`;
 
   elBody.querySelector('#insp-label').addEventListener('change', (e) => {
@@ -253,6 +259,7 @@ function renderKanji(ctx, node, common) {
     ctx.view.selectedId = kanjiId(next);
     store.edit((doc) => ops.renameKanji(doc, node.key, next));
   });
+  fillBreakdown(ctx, node);
   attachKanaInput(elBody.querySelector('#insp-on'), { script: 'katakana', multi: true });
   attachKanaInput(elBody.querySelector('#insp-kun'), { script: 'hiragana', multi: true, keep: '.-' });
   bindField(ctx, elBody.querySelector('#insp-on'), (doc, v) => (doc.kanji[node.key].on = splitReadings(v)));

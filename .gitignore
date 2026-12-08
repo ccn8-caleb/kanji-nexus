@@ -1,6 +1,8 @@
 compose.yml
 # dictionary shards are built at deploy time (kanjinexus dict build)
 site/dict/
+# kanji breakdown data, built at deploy time (kanjinexus kanji build)
+site/kanji/
 
 # Browser tests: installed packages and results
 tests/c8/browsers/node_modules/

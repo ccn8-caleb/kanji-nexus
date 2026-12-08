@@ -4,8 +4,9 @@
 //                   errors;
 //   use <page>      the page's steps (type, click, see a result) work;
 //   offline         after one visit, every page opens again with the network off,
-//                   from the service worker's cache (with "precache": false, after
-//                   visiting each page once);
+//                   from the service worker's cache, and its steps still work (they
+//                   run once online first, as a person would use the app once; a
+//                   page with "offlineSteps": false only has to open);
 //   install         the manifest and service worker meet the install rules
 //                   (Chromium-based browsers only: Firefox and Safari don't use them).
 //
@@ -14,10 +15,12 @@
 
 import { test, expect } from '@playwright/test';
 import { loadConfig } from './app-config.mjs';
+import { isFailedLoad, pageErrorText } from './errors.mjs';
 
 const app = loadConfig();
 const INSTALLABLE = new Set(['chromium', 'chrome', 'edge', 'android']);
 const isPhone = (info) => !!info.project.use.isMobile;
+const offlineSteps = (p) => p.steps.length > 0 && p.offlineSteps !== false;
 
 // Uncaught errors and console errors, minus the app's ignore list. Requests to other
 // sites (the hosted app picker, Google) that fail are left out: they aren't the app's
@@ -33,18 +36,19 @@ function watchErrors(page, { offline = false } = {}) {
       return false;
     }
   };
-  // How each engine words a request that failed: Chromium, Firefox, WebKit.
-  const NET = /Failed to load resource|ERR_INTERNET_DISCONNECTED|ERR_TUNNEL|Failed to fetch|NetworkError|network|Load failed|XMLHttpRequest cannot load|access control checks|ServiceWorker intercepted the request/i;
+  // How each engine words a failed request: errors.mjs. The offline steps below are what
+  // check that a page's main feature works offline.
   page.on('pageerror', (err) => {
     // Offline, a fetch the app makes for something it hasn't cached yet (a large
     // dictionary loaded on first use) rejects; that's expected there.
-    if (offline && NET.test(String(err))) return;
-    if (keep(String(err))) errors.push(`uncaught: ${err.message}`);
+    const text = pageErrorText(err);
+    if (offline && isFailedLoad(text)) return;
+    if (keep(text)) errors.push(`uncaught: ${err.message}`);
   });
   page.on('console', (msg) => {
     if (msg.type() !== 'error') return;
     const text = msg.text();
-    const failedLoad = NET.test(text);
+    const failedLoad = isFailedLoad(text);
     if (failedLoad && (offline || elsewhere(msg.location()?.url || ''))) return;
     if (keep(text)) errors.push(`console: ${text}${msg.location()?.url ? ` (${msg.location().url})` : ''}`);
   });
@@ -120,20 +124,27 @@ if (app.offline) {
     expect(active).toBe('ok');
     await page.reload();
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { message: 'the service worker controls the page' }).toBe(true);
-    // An unstamped site (precache: false) caches pages as they're visited, so visit
-    // each one first. A stamped one must work offline after that single visit.
-    if (app.precache === false) {
-      for (const p of app.pages) {
-        await page.goto(p.path);
-        await ready(page, p);
-      }
+    // Use the app once online: each page with offline steps runs them, so anything
+    // fetched on first use (a tokenizer dictionary) is cached as it would be for a
+    // person. An unstamped site (precache: false) caches pages as they're visited, so
+    // it visits every page; a stamped one must open offline after that single visit.
+    for (const p of app.pages) {
+      if (app.precache !== false && !offlineSteps(p)) continue;
+      await page.goto(p.path);
+      await ready(page, p);
+      if (offlineSteps(p)) await runSteps(page, p, info);
     }
 
+    // Start the offline pass from the same app state as the online one (a language
+    // toggle or a started drill would otherwise be undone or hidden); the service
+    // worker's cache stays.
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
     await context.setOffline(true);
     const errors = watchErrors(page, { offline: true });
     for (const p of app.pages) {
       await page.goto(p.path);
       await ready(page, p);
+      if (offlineSteps(p)) await runSteps(page, p, info);
     }
     expect(errors, 'errors while offline').toEqual([]);
   });

@@ -11,6 +11,8 @@ import { initPage, registerDataAction } from '../../core/hub.js';
 import { initAddWord } from './add-word.js';
 import { initAddKanji } from './add-kanji.js';
 import { createCanvas } from './canvas.js';
+import { kindOf, keyOf } from '../../core/graph.js';
+import { componentsOf, cachedBasics } from '../../core/kanji-info.js';
 import { renderInspector, initInspectorGestures, deleteNode } from './inspector.js';
 import { placeMissing, tidy, tidyAsync, getPos, isPinned, setPinned, unpinAll } from './layout.js';
 
@@ -37,6 +39,7 @@ const view = {
   search: '',
   inspectorMode: 'summary', // touch devices: 'summary' (read-first) | 'edit'
   sheetFull: false, // phones: bottom sheet expanded
+  component: null, // kanji component chosen in the inspector (氵): its kanji are linked on the map
 };
 const PERSISTED = ['revealAll', 'showReadings', 'autoLink', 'autoCreateKanji'];
 try {
@@ -102,6 +105,8 @@ function select(id, { center = false, edit = false } = {}) {
     view.sheetFull = false;
   }
   if (edit) view.inspectorMode = 'edit';
+  // A chosen component stays while you move between kanji that have it.
+  if (view.component && !(next && kindOf(next) === 'kanji' && componentsOf(cachedBasics()?.parts, keyOf(next)).includes(view.component))) view.component = null;
   view.selectedId = next;
   renderAll();
   if (center && view.selectedId) {
@@ -114,6 +119,7 @@ store.subscribe(({ reason }) => {
   if (reason === 'switch') {
     // Another map: fresh selection/link state, and that map's own remembered view.
     view.selectedId = null;
+    view.component = null;
     view.linkMode = false;
     view.linkSourceId = null;
     renderLinkModeBar();

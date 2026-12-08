@@ -130,6 +130,16 @@ html, body {
   transition: opacity 0.2s, stroke-width 0.2s;
 }
 
+/* Component links: the selected kanji to the others sharing the chosen component. */
+.edge-component {
+  fill: none;
+  stroke: var(--accent-purple);
+  stroke-width: 2;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
 #nodes-layer {
   position: absolute;
   top: 0;
@@ -390,24 +400,6 @@ html, body {
   gap: 14px;
 }
 
-.kanji-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border-radius: 8px;
-  border: 1.5px solid var(--accent-primary);
-  background: rgba(37, 99, 235, 0.08);
-  color: var(--text-main);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.kanji-chip:hover {
-  background: rgba(37, 99, 235, 0.18);
-}
-
 .hint-chip {
   padding: 2px 8px;
   border-radius: 999px;
@@ -485,31 +477,6 @@ html, body {
 
 .checklist-item:hover {
   background: var(--bg-surface);
-}
-
-.dict-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.dict-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 9px;
-  border-radius: 7px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-elevated);
-  color: var(--text-main);
-  text-decoration: none;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.dict-link:hover {
-  border-color: var(--accent-primary);
-  color: var(--accent-primary);
 }
 
 .danger-zone {
@@ -914,7 +881,6 @@ html, body {
   height: 18px;
   color: var(--accent-primary);
 }
-.dict-link .icon,
 .summary-actions .icon {
   width: 15px;
   height: 15px;
