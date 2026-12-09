@@ -303,7 +303,8 @@ async function runImport() {
         const id = result.ids[i];
         const sched = id && schedToSrs(src.sched[notes[i].id], src.crt);
         if (!sched) return;
-        const rec = { ...sched, at: now };
+        // imported: not a review today (the drill's daily counts), until its first review here.
+        const rec = { ...sched, at: now, imported: true };
         const next = moreAdvanced(records[id], rec);
         if (next !== records[id]) (records[id] = next), carried++;
       });

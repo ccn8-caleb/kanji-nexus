@@ -7,6 +7,24 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
+## [0.7.2] — 2026-12-08 — Drill in daily shares
+
+The first step of the SRS drill rework for 0.8.0 ([decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md)).
+
+### Changed
+
+- **A drill session is today's share, not the whole deck.** It's the reviews that are due (most overdue first), then the day's new cards: 10 a day by default. A map of 650 unseen cards is now a session of 10, not 650. **New / day** and an optional **Review cap / day** are in the drill's options, for the whole drill on this device. Changing them updates the session you're in.
+- **The numbers at the top are today's:** reviews still due today and new cards left today, then learning and mastered. "Due Today" used to count every unseen card.
+- **When today's share is done,** the drill says how many new cards tomorrow brings and how many reviews the cap held back. **Practice All** is now **Practice ahead**, which goes on past the limits.
+- **Reading → Kanji has its own schedule.** Answering one direction no longer moves the other. Your existing progress stays with Kanji → Reading, where it came from.
+
+### Notes
+
+- A drill day starts at 4:00, so a session after midnight counts for the evening before.
+- Progress records gain `intro`, the time of a card's first review. The daily counts come from it, so they sync with the progress and two devices can't each start ten new cards. Older records count as started before today. Cards carried over from Anki are marked until their first review here, so an import doesn't count as a day's reviews.
+- A drill session saved by an earlier version (the whole deck at once) is replaced by today's share the first time the drill opens.
+- The forecast (when every card will have been started, and the reviews ahead) is in place for the drill's home page, which comes next.
+
 ## [0.7.1] — 2026-12-08 — Lookup links follow the chosen component
 
 Clean-up after 0.7.0's kanji breakdown and pop-up.

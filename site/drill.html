@@ -55,7 +55,18 @@
           <button type="button" class="seg-btn" data-dir="kanji-to-reading" data-ja="漢字 → 読み" data-en="Kanji → Reading">漢字 → 読み</button>
           <button type="button" class="seg-btn" data-dir="reading-to-kanji" data-ja="読み → 漢字" data-en="Reading → Kanji">読み → 漢字</button>
         </div>
-        <button type="button" id="btn-toggle-cram" class="tb-btn" data-tip-ja="期限外も含めて全カードを練習" data-tip-en="Practice All Cards (Ignore Due Date)"></button>
+        <button type="button" id="btn-toggle-cram" class="tb-btn" data-tip-ja="今日の分を超えて、期限前のカードや新しいカードも練習" data-tip-en="Go beyond today's cards: cards not due yet and new ones"></button>
+      </div>
+
+      <div class="controls-row daily-row">
+        <label class="daily-field" data-tip-ja="1日に始める新しいカードの数（このデバイスの設定）" data-tip-en="New cards to start each day (this device)">
+          <span data-ja="新規 / 日" data-en="New / day">新規 / 日</span>
+          <input type="number" id="set-new-per-day" min="0" max="100" step="1" inputmode="numeric">
+        </label>
+        <label class="daily-field" data-tip-ja="1日の復習の上限。空欄なら上限なし（このデバイスの設定）" data-tip-en="Most reviews a day; empty for no cap (this device)">
+          <span data-ja="復習の上限 / 日" data-en="Review cap / day">復習の上限 / 日</span>
+          <input type="number" id="set-review-cap" min="1" max="999" step="1" inputmode="numeric">
+        </label>
       </div>
 
       <div class="tag-filter-row" id="drill-tag-pills"></div>

@@ -71,6 +71,32 @@ body {
   gap: 8px;
 }
 
+.daily-row {
+  justify-content: flex-start;
+  gap: 16px;
+}
+
+.daily-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.daily-field input {
+  width: 64px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: var(--bg-elevated);
+  color: var(--text-main);
+  font: inherit;
+  font-weight: 700;
+  text-align: right;
+}
+
 .seg-group {
   display: inline-flex;
   background: var(--bg-elevated);
@@ -539,6 +565,9 @@ body {
 
 /* ================= PHONES ================= */
 @media (max-width: 699px) {
+  .daily-field input {
+    font-size: 16px; /* stops iOS zooming into the field */
+  }
   .container {
     padding: 10px 12px calc(110px + env(safe-area-inset-bottom, 0px));
     gap: 10px;
