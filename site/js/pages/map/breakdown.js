@@ -8,7 +8,7 @@
 
 import { escapeHtml } from '../../c8/web-core/util.js';
 import { kanjiId } from '../../core/graph.js';
-import { withBreakdownData, breakdownHtml, radicalLinksHtml } from '../../core/breakdown-view.js';
+import { withBreakdownData, breakdownHtml, lookupLinksHtml, unavailableHtml } from '../../core/breakdown-view.js';
 
 export const BREAKDOWN_SLOT = '<div class="field-group breakdown" id="insp-breakdown" hidden></div>';
 // Goes right after the inspector's dictionary links, and is built the same way.
@@ -17,9 +17,15 @@ export const RADICAL_LINKS_SLOT = '<div class="field-group radical-links" id="in
 // Fill the slots for kanji `node`. ctx: { store, view, select, canvas }.
 export function fillBreakdown(ctx, node, slot = document.getElementById('insp-breakdown')) {
   if (!slot) return;
-  withBreakdownData(node.label, (basics, detail) => {
-    if (slot.isConnected) render(ctx, node, slot, basics, detail);
-  });
+  withBreakdownData(
+    node.label,
+    (basics, detail) => slot.isConnected && render(ctx, node, slot, basics, detail),
+    () => {
+      if (!slot.isConnected) return;
+      slot.innerHTML = unavailableHtml();
+      slot.hidden = false;
+    }
+  );
 }
 
 function render(ctx, node, slot, basics, detail) {
@@ -31,7 +37,7 @@ function render(ctx, node, slot, basics, detail) {
     familyChip: (l) => `<button type="button" class="kanji-chip" data-jump-node="${escapeHtml(kanjiId(l))}">${escapeHtml(l)}</button>`,
   });
   const linksSlot = document.getElementById('insp-radical-links');
-  const links = html ? radicalLinksHtml(basics, detail) : '';
+  const links = html ? lookupLinksHtml(basics, detail, view.component) : '';
   if (linksSlot) {
     linksSlot.innerHTML = links;
     linksSlot.hidden = !links;

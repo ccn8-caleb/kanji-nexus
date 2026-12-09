@@ -7,6 +7,43 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
+## [0.7.2] — 2026-12-08 — Drill in daily shares
+
+The first step of the SRS drill rework for 0.8.0 ([decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md)).
+
+### Changed
+
+- **A drill session is today's share, not the whole deck.** It's the reviews that are due (most overdue first), then the day's new cards: 10 a day by default. A map of 650 unseen cards is now a session of 10, not 650. **New / day** and an optional **Review cap / day** are in the drill's options, for the whole drill on this device. Changing them updates the session you're in.
+- **The numbers at the top are today's:** reviews still due today and new cards left today, then learning and mastered. "Due Today" used to count every unseen card.
+- **When today's share is done,** the drill says how many new cards tomorrow brings and how many reviews the cap held back. **Practice All** is now **Practice ahead**, which goes on past the limits.
+- **Reading → Kanji has its own schedule.** Answering one direction no longer moves the other. Your existing progress stays with Kanji → Reading, where it came from.
+
+### Notes
+
+- A drill day starts at 4:00, so a session after midnight counts for the evening before.
+- Progress records gain `intro`, the time of a card's first review. The daily counts come from it, so they sync with the progress and two devices can't each start ten new cards. Older records count as started before today. Cards carried over from Anki are marked until their first review here, so an import doesn't count as a day's reviews.
+- A drill session saved by an earlier version (the whole deck at once) is replaced by today's share the first time the drill opens.
+- The forecast (when every card will have been started, and the reviews ahead) is in place for the drill's home page, which comes next.
+
+## [0.7.1] — 2026-12-08 — Lookup links follow the chosen component
+
+Clean-up after 0.7.0's kanji breakdown and pop-up.
+
+### Changed
+
+- **部首を調べる → 部品を調べる:** the lookup links under the breakdown now follow the component you choose, in the map's inspector and in the kanji pop-up. With nothing chosen, or the radical chosen, they're the radical's, as before. A component that is another radical (語's 口) gets that radical's 漢字辞典オンライン page, Wikipedia articles and Wiktionary entry. A component that is a kanji (語's 五) gets the kanji dictionaries and Wiktionary, and anything else Wiktionary (个 by the shape it stands for, 𠆢).
+
+### Fixed
+
+- **Offline:** a kanji whose details were never loaded now says the breakdown isn't available offline, in the pop-up and the inspector, instead of leaving it out without a word. Stats & Index's 部品 view says so too, instead of showing "Loading…" forever.
+- **SRS drill offline:** the drill loads the kanji details of its next 20 cards ahead, so a session that goes offline (a phone on a train) still shows their breakdown in the pop-up.
+- **々 and other characters without details** no longer ask for a data file that doesn't exist (a 404 in the console when 人々 came up in the drill, or when 々 was tapped). The build lists its detail files in `meta.json` (`files`), and the app only asks for those.
+
+### Notes
+
+- The breakdown's HTML (`core/breakdown-view.js`) has unit tests now, under a small DOM stub (`tests/dom-stub.mjs`, adapted from concatn8-modules).
+- `radicals.json` gives KRADFILE's two stand-ins the shape they mean (`shape`: 个 → 𠆢, 乞 → 𠂉); the build checks it's one character.
+
 ## [0.7.0] — 2026-12-08 — Kanji breakdown and kanji pop-up
 
 A milestone release. Opening a kanji now shows what it's made of: its 部首, named the way Japanese dictionaries name it in that kanji, and all its components. Each component links to the other kanji in your map that share it, and the radical links to pages about it. Stats & Index and the SRS drill can now open any kanji's details in a pop-up without leaving the page. (0.6.15 was never released; its changes are part of this version.)

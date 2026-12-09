@@ -1,20 +1,25 @@
-// SRS Drill page: SM-2 flashcards over every kanji and word in the shared graph.
+// SRS Drill page: SM-2 flashcards over the kanji and words in the shared graph.
 // Progress lives in its own storage key (core/srs.js); vocabulary is never modified here.
+//
+// A session is today's share of the deck (core/srs.js planToday): the reviews that are
+// due, up to the daily review cap, then up to the day's new cards. Practice ahead drills
+// the whole deck regardless. Each direction has its own schedule (srsKey).
 //
 // The session (queue, position, filters) is saved after every step, so leaving the
 // page — "View in map", another tab, the app being closed — never loses it. It lasts
-// until it is finished, restarted, or the filters change.
+// until it is finished, restarted, or the filters or daily settings change.
 
 import { icon } from '../c8/web-core/icons.js';
 import { GRAMMAR_TAGS, LINK_TYPES, dictionaryLinks } from '../core/constants.js';
 import { escapeHtml, isKanji, joinReadings } from '../c8/web-core/util.js';
-import { loadSrs, saveSrs, resetSrs, onSrsChange, freshRecord, nextSm2 } from '../core/srs.js';
+import { loadSrs, saveSrs, resetSrs, onSrsChange, freshRecord, nextSm2, srsKey, isNew, planToday, loadDrillSettings, saveDrillSettings } from '../core/srs.js';
 import { t, tr, onPrefsChange, applyStaticText } from '../c8/web-core/prefs.js';
 import { isTyping, isCompact, onCompactChange } from '../c8/web-core/ui.js';
 import { initPage, navigate, openInMap, DRILL_SESSION_KEY } from '../core/hub.js';
 import { buildGraph } from '../core/graph.js';
 import { examplesHtml } from '../core/examples.js';
 import { openKanjiPopup, isKanjiPopupOpen } from '../core/kanji-popup.js';
+import { loadBasics, loadDetail } from '../core/kanji-info.js';
 
 const $ = (id) => document.getElementById(id);
 const { store } = await initPage('drill');
@@ -22,19 +27,22 @@ const { store } = await initPage('drill');
 const SCOPE_KEY = 'kanji_nexus_drill_scope';
 const state = {
   srs: loadSrs(),
+  settings: loadDrillSettings(), // new cards a day, review cap (this device)
   scope: localStorage.getItem(SCOPE_KEY) === 'all' ? 'all' : 'map', // this map | all maps
   graphs: null, // [graph] for the current scope, current map first
   deckType: 'all', // 'all' | 'word' | 'kanji'
   direction: 'kanji-to-reading', // | 'reading-to-kanji'
   tagFilter: 'all',
-  practiceAll: false,
+  practiceAll: false, // practice ahead: the whole deck, due or not, beyond today's limits
   queue: [],
   done: 0,
   reviewed: new Set(), // rated in this session (not re-added when the deck changes)
   flipped: false,
 };
 
-const record = (id) => state.srs[id] || freshRecord();
+// A card's progress in the session's direction (each direction has its own schedule).
+const keyOf = (card) => srsKey(card.id, state.direction);
+const record = (card) => state.srs[keyOf(card)] || freshRecord();
 
 // ---------------------------------------------------------------------------
 // Deck
@@ -70,28 +78,39 @@ function allCards() {
   return cards;
 }
 
-function eligible(card, now = Date.now()) {
+// The deck: the cards the filters pick (kind, tag; Reading → Kanji needs a reading).
+function inDeck(card) {
   if (state.deckType !== 'all' && card.kind !== state.deckType) return false;
   if (state.tagFilter !== 'all' && !card.tags.includes(state.tagFilter)) return false;
   if (state.direction === 'reading-to-kanji' && !card.reading) return false;
-  const rec = record(card.id);
-  return state.practiceAll || rec.reps === 0 || rec.due <= now;
+  return true;
+}
+const deckCards = () => allCards().filter(inDeck);
+
+// Today's plan for the deck (see core/srs.js planToday). keep: card ids already in the
+// session, taken first.
+function plan(cards = deckCards(), keep = new Set()) {
+  const byKey = new Map(cards.map((c) => [keyOf(c), c]));
+  const p = planToday({ keys: [...byKey.keys()], records: state.srs, settings: state.settings, keep: new Set([...keep].map((id) => srsKey(id, state.direction))) });
+  return { ...p, cards: [...p.reviews, ...p.fresh].map((k) => byKey.get(k)) };
 }
 
-function rebuildQueue() {
-  const now = Date.now();
-  const due = [];
-  const fresh = [];
-  for (const card of allCards()) {
-    if (!eligible(card, now)) continue;
-    (record(card.id).reps > 0 ? due : fresh).push(card);
-  }
-  due.sort((a, b) => record(a.id).due - record(b.id).due);
+// The session's cards: today's plan, or with Practice ahead the whole deck (due first,
+// then the rest by when they're due, new cards shuffled at the end).
+function sessionCards(keep = new Set()) {
+  const cards = deckCards();
+  if (!state.practiceAll) return plan(cards, keep).cards;
+  const started = cards.filter((c) => !isNew(state.srs[keyOf(c)])).sort((a, b) => record(a).due - record(b).due);
+  const fresh = cards.filter((c) => isNew(state.srs[keyOf(c)]));
   for (let i = fresh.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
   }
-  state.queue = [...due, ...fresh];
+  return [...started, ...fresh];
+}
+
+function rebuildQueue() {
+  state.queue = sessionCards();
   state.done = 0;
   state.reviewed = new Set();
   state.flipped = false;
@@ -101,6 +120,9 @@ function rebuildQueue() {
 // Saved session
 // ---------------------------------------------------------------------------
 const FILTERS = ['scope', 'deckType', 'direction', 'tagFilter', 'practiceAll'];
+// 2 (0.8.0): sessions are today's share of the deck. Older sessions (the whole deck at
+// once) are dropped and a new one is planned.
+const SESSION_VERSION = 2;
 
 function saveSession() {
   try {
@@ -108,7 +130,7 @@ function saveSession() {
     const filters = Object.fromEntries(FILTERS.map((k) => [k, state[k]]));
     localStorage.setItem(
       DRILL_SESSION_KEY,
-      JSON.stringify({ v: 1, mapId: store.currentMap?.id, ...filters, queue: state.queue.map((c) => c.id), done: state.done, reviewed: [...state.reviewed], flipped: state.flipped })
+      JSON.stringify({ v: SESSION_VERSION, mapId: store.currentMap?.id, ...filters, queue: state.queue.map((c) => c.id), done: state.done, reviewed: [...state.reviewed], flipped: state.flipped })
     );
   } catch (_) {}
 }
@@ -116,7 +138,7 @@ function saveSession() {
 function loadSession() {
   try {
     const s = JSON.parse(localStorage.getItem(DRILL_SESSION_KEY) || 'null');
-    if (s?.v !== 1 || !Array.isArray(s.queue)) return null;
+    if (s?.v !== SESSION_VERSION || !Array.isArray(s.queue)) return null;
     // "This map" sessions belong to the map they were started on.
     if (s.scope !== 'all' && s.mapId !== store.currentMap?.id) return null;
     return s;
@@ -125,16 +147,15 @@ function loadSession() {
   }
 }
 
-// Keep the session in step with the vocabulary: cards whose word/kanji is gone drop
-// out, card details are refreshed, and newly eligible cards join at the end.
+// Keep the session in step with the vocabulary and the day: cards whose word/kanji is
+// gone drop out, card details are refreshed, and cards today's plan adds (newly due, or
+// new cards after the limit was raised) join at the end.
 function reconcile(ids, { flipped = state.flipped } = {}) {
-  const cards = allCards();
-  const byId = new Map(cards.map((c) => [c.id, c]));
+  const byId = new Map(allCards().map((c) => [c.id, c]));
   const firstBefore = ids[0];
   state.queue = ids.map((id) => byId.get(id)).filter(Boolean);
   const queued = new Set(state.queue.map((c) => c.id));
-  const now = Date.now();
-  for (const c of cards) if (!queued.has(c.id) && !state.reviewed.has(c.id) && eligible(c, now)) state.queue.push(c);
+  for (const c of sessionCards(queued)) if (!queued.has(c.id) && !state.reviewed.has(c.id)) state.queue.push(c);
   state.flipped = flipped && state.queue[0]?.id === firstBefore;
 }
 
@@ -159,26 +180,23 @@ async function refreshDeck() {
 // ---------------------------------------------------------------------------
 // Rendering
 // ---------------------------------------------------------------------------
+// Today's numbers for the deck in this direction: reviews and new cards still to do
+// today (within the daily settings), and how many cards are learning or mastered.
 function renderStatus() {
-  const now = Date.now();
-  let due = 0;
-  let fresh = 0;
+  const cards = deckCards();
+  const today = plan(cards);
   let learning = 0;
   let mastered = 0;
-  for (const c of allCards()) {
-    const rec = record(c.id);
-    if (rec.reps === 0) {
-      fresh++;
-      due++;
-    } else {
-      if (rec.due <= now) due++;
-      rec.interval >= 7 ? mastered++ : learning++;
-    }
+  for (const c of cards) {
+    const rec = state.srs[keyOf(c)];
+    if (isNew(rec)) continue;
+    rec.interval >= 7 ? mastered++ : learning++;
   }
-  const box = (label, n, color) => `<div class="stat-box"><span class="stat-label">${label}</span><span class="stat-num" style="color: var(${color});">${n}</span></div>`;
+  const n = state.settings.newPerDay;
+  const box = (label, value, color) => `<div class="stat-box"><span class="stat-label">${label}</span><span class="stat-num" style="color: var(${color});">${value}</span></div>`;
   $('srs-status-grid').innerHTML =
-    box(t('本日の復習予定', 'Due Today'), due, '--accent-primary') +
-    box(t('未学習カード', 'New Cards'), fresh, '--accent-purple') +
+    box(t('本日の復習', 'Reviews Today'), today.reviews.length, '--accent-primary') +
+    box(t(`本日の新規（1日${n}枚）`, `New Today (${n} a day)`), today.fresh.length, '--accent-purple') +
     box(t('学習中', 'Learning'), learning, '--accent-amber') +
     box(t('定着済 (7日以上)', 'Mastered (7d+)'), mastered, '--accent-secondary');
 }
@@ -189,7 +207,12 @@ function renderControls() {
   document.querySelectorAll('[data-scope]').forEach((b) => b.classList.toggle('active', b.dataset.scope === state.scope));
   const cram = $('btn-toggle-cram');
   cram.classList.toggle('active', state.practiceAll);
-  cram.textContent = state.practiceAll ? t('全カード練習中', 'Practice All: ON') : t('全カード練習', 'Practice All');
+  cram.textContent = state.practiceAll ? t('先取り練習中', 'Practice Ahead: ON') : t('先取り練習', 'Practice Ahead');
+  const newInput = $('set-new-per-day');
+  const capInput = $('set-review-cap');
+  if (document.activeElement !== newInput) newInput.value = state.settings.newPerDay;
+  if (document.activeElement !== capInput) capInput.value = state.settings.reviewCap ?? '';
+  capInput.placeholder = t('なし', 'None');
 
   const pills = [{ id: 'all', ja: '全品詞', en: 'All Tags' }, ...GRAMMAR_TAGS];
   $('drill-tag-pills').innerHTML = pills
@@ -201,7 +224,7 @@ function renderControls() {
   const dir = state.direction === 'kanji-to-reading' ? t('漢字→読み', 'Kanji→Reading') : t('読み→漢字', 'Reading→Kanji');
   const tag = state.tagFilter === 'all' ? '' : ` · ${tr(GRAMMAR_TAGS.find((g) => g.id === state.tagFilter))}`;
   const scopeLabel = state.scope === 'all' ? t('全マップ', 'All maps') : store.currentMap?.name || '';
-  $('controls-summary-text').textContent = `${scopeLabel} · ${deck} · ${dir}${tag}${state.practiceAll ? ` · ${t('全カード', 'All cards')}` : ''}`;
+  $('controls-summary-text').textContent = `${scopeLabel} · ${deck} · ${dir}${tag}${state.practiceAll ? ` · ${t('先取り', 'Ahead')}` : ` · ${t(`新規${state.settings.newPerDay}/日`, `${state.settings.newPerDay} new/day`)}`}`;
 
   const total = state.done + state.queue.length;
   $('session-progress-fill').style.width = `${total ? Math.round((state.done / total) * 100) : 100}%`;
@@ -213,18 +236,26 @@ const intervalLabel = (days) => (days <= 0 ? t('すぐ再出題', '< 1 min') : d
 
 function renderEmpty(stage) {
   const empty = allCards().length === 0;
+  const today = state.practiceAll || empty ? null : plan();
+  // Today's share is done but the deck has more: new cards (tomorrow's), or reviews past the cap.
+  const more = today && (today.unseen > 0 || today.moreDue > 0);
+  const sub = empty
+    ? t('先に「マップ」で漢字や熟語を追加すると、自動的にここに表示されます。', 'Add kanji or compounds in the Map view first, and they will appear here automatically.')
+    : more
+      ? [
+          today.unseen ? t(`明日は新しいカードが${Math.min(today.unseen, state.settings.newPerDay)}枚あります（未学習 ${today.unseen}枚）。`, `Tomorrow brings ${Math.min(today.unseen, state.settings.newPerDay)} new cards (${today.unseen} not started yet).`) : '',
+          today.moreDue ? t(`復習の上限に達したため、${today.moreDue}枚は明日以降に回ります。`, `${today.moreDue} reviews wait for tomorrow: today's review cap is reached.`) : '',
+          t('もっと進めたい場合は先取り練習ができます。', 'To keep going, you can practice ahead.'),
+        ].filter(Boolean).join(' ')
+      : t('この条件の復習予定カードはすべて完了しました。先取り練習で追加練習するか、マップでネットワークを確認できます。', 'All scheduled cards in this filter are up to date. You can practice ahead or inspect your network in the Map.');
   stage.innerHTML = `
     <div class="flashcard">
       <div class="done-state">
         <div class="done-icon">${icon('check')}</div>
-        <div class="done-title">${empty ? t('カードデータがありません', 'No Kanji or Vocabulary Found') : t('本日の復習が完了しました！', 'Session Complete!')}</div>
-        <div class="done-sub">${
-          empty
-            ? t('先に「マップ」で漢字や熟語を追加すると、自動的にここに表示されます。', 'Add kanji or compounds in the Map view first, and they will appear here automatically.')
-            : t('この条件の復習予定カードはすべて完了しました。全カード練習モードで追加練習するか、マップでネットワークを確認できます。', 'All scheduled cards in this filter are up to date. You can review all cards ahead of schedule or inspect your network in the Map.')
-        }</div>
+        <div class="done-title">${empty ? t('カードデータがありません', 'No Kanji or Vocabulary Found') : t('本日の分が完了しました！', "Today's cards are done!")}</div>
+        <div class="done-sub">${sub}</div>
         <div class="done-actions">
-          ${!empty && !state.practiceAll ? `<button type="button" data-action="cram-now" class="primary-pill-btn">${t('全カード練習を始める', 'Practice All Cards Anyway')}</button>` : ''}
+          ${!empty && !state.practiceAll ? `<button type="button" data-action="cram-now" class="primary-pill-btn">${t('先取り練習を始める', 'Practice Ahead')}</button>` : ''}
           <button type="button" data-action="open-map" class="tb-btn">${icon('map')}${t('マップを開く', 'Open Map')}</button>
         </div>
       </div>
@@ -304,12 +335,27 @@ function renderBack(card) {
     </div>`;
 }
 
+// The kanji pop-up's breakdown needs a small data file per block of kanji, which the
+// service worker keeps once loaded. Loading those of the next cards' kanji ahead lets a
+// session that goes offline (a phone on a train) still show them. Nothing is loaded
+// when the data isn't installed; failures are left to the pop-up, which says so.
+const PRELOAD_CARDS = 20;
+function preloadDetails() {
+  const chars = new Set();
+  for (const card of state.queue.slice(0, PRELOAD_CARDS)) for (const ch of card.label) if (isKanji(ch)) chars.add(ch);
+  if (!chars.size) return;
+  loadBasics()
+    .then((basics) => basics && Promise.all([...chars].map(loadDetail)))
+    .catch(() => {});
+}
+
 function renderCard() {
   const stage = $('card-stage');
+  preloadDetails();
   if (!state.queue.length) return renderEmpty(stage);
 
   const card = state.queue[0];
-  const rec = record(card.id);
+  const rec = record(card);
   const status =
     rec.reps === 0 ? t('未学習', 'New') : rec.interval >= 7 ? t(`定着 (${rec.interval}日)`, `Mastered (${rec.interval}d)`) : t(`学習中 (${rec.interval}日)`, `Learning (${rec.interval}d)`);
   const tagChips = card.tags
@@ -381,7 +427,7 @@ function flip() {
 function rate(quality) {
   const card = state.queue.shift();
   if (!card) return;
-  state.srs[card.id] = nextSm2(record(card.id), quality);
+  state.srs[keyOf(card)] = nextSm2(record(card), quality);
   saveSrs(state.srs, { source: 'drill' });
   state.reviewed.add(card.id);
   // "Again" comes back two cards later in this session.
@@ -432,6 +478,22 @@ document.querySelector('main').addEventListener('click', (e) => {
   if (e.target.closest('#btn-toggle-cram')) return refilter({ practiceAll: !state.practiceAll });
   if (e.target.closest('#btn-restart-session')) return refilter({});
 });
+
+// Daily settings: the session keeps its cards and takes on the new limits (more new
+// cards join when the limit goes up; unrated ones beyond it leave when it goes down).
+function applySettings(patch) {
+  state.settings = saveDrillSettings(patch);
+  const keep = new Set(state.queue.map((c) => c.id));
+  const today = sessionCards(keep);
+  const inToday = new Set(today.map((c) => c.id));
+  const first = state.queue[0]?.id;
+  state.queue = [...state.queue.filter((c) => inToday.has(c.id)), ...today.filter((c) => !keep.has(c.id) && !state.reviewed.has(c.id))];
+  state.flipped = state.flipped && state.queue[0]?.id === first;
+  saveSession();
+  renderAll();
+}
+$('set-new-per-day').addEventListener('change', (e) => applySettings({ newPerDay: e.target.value }));
+$('set-review-cap').addEventListener('change', (e) => applySettings({ reviewCap: e.target.value === '' ? null : e.target.value }));
 
 $('btn-reset-srs').addEventListener('click', () => {
   if (!confirm(t('復習ドリルの学習履歴をすべてリセットしますか？', 'Reset all spaced-repetition review progress?'))) return;

@@ -18,7 +18,7 @@ import { icon } from '../c8/web-core/icons.js';
 import { openModal, closeModal } from '../c8/web-core/ui.js';
 import { dictionaryLinks } from './constants.js';
 import { kanjiId } from './graph.js';
-import { withBreakdownData, breakdownHtml, radicalLinksHtml, dictLinksHtml } from './breakdown-view.js';
+import { withBreakdownData, breakdownHtml, lookupLinksHtml, dictLinksHtml, unavailableHtml } from './breakdown-view.js';
 
 const ID = 'kanji-popup';
 let el = null;
@@ -148,9 +148,14 @@ function renderBreakdown() {
     const slot = el.querySelector('[data-kp-slot="breakdown"]');
     slot.innerHTML = html;
     slot.hidden = !html;
-    const links = html ? radicalLinksHtml(basics, detail) : '';
+    const links = html ? lookupLinksHtml(basics, detail, state.component) : '';
     const linksSlot = el.querySelector('[data-kp-slot="radical-links"]');
     linksSlot.innerHTML = links;
     linksSlot.hidden = !links;
+  }, () => {
+    if (top() !== label) return;
+    const slot = el.querySelector('[data-kp-slot="breakdown"]');
+    slot.innerHTML = unavailableHtml();
+    slot.hidden = false;
   });
 }

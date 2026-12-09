@@ -5,7 +5,7 @@
 // Two halves:
 //   * Pure functions over the data (radicalInfo, componentInfo, kanjiWith…), tested
 //     under Node (tests/kanji-info.test.mjs).
-//   * Loaders: radicals.json, parts.json and components.json once per page, and one
+//   * Loaders: radicals.json, parts.json, components.json and meta.json once per page, and one
 //     detail shard per block of 256 code points as kanji are opened. The service worker
 //     caches what was used, so it keeps working offline.
 //
@@ -13,6 +13,8 @@
 // null and pages show no breakdown; this is logged once.
 
 import { BUILD } from './version.js';
+import { dictionaryLinks } from './constants.js';
+import { isKanji } from '../c8/web-core/util.js';
 
 const BASE = new URL('../../kanji/', import.meta.url);
 const dataFile = (name) => new URL(`${name}?v=${encodeURIComponent(BUILD)}`, BASE);
@@ -121,6 +123,27 @@ export function radicalLinks(table, rad) {
   return links;
 }
 
+// What the lookup links under the breakdown are about: the component chosen in it, or
+// the kanji's 部首 when none is (or the chosen one is the 部首).
+//   → { kind: 'radical', n, shape, ja, links }   a radical, in the shape chosen (口, 氵)
+//   | { kind: 'component', shape, ja?, links }    a kanji (五: the kanji dictionaries and
+//                                                Wiktionary) or another shape (Wiktionary;
+//                                                a stand-in by the shape it means, 个 → 𠆢)
+//   | null                                       nothing to look up
+export function lookupTarget(table, components, rad, chosen) {
+  if (!table) return null;
+  const wiktionary = (ch) => ({ name: 'Wiktionary', url: `https://en.wiktionary.org/wiki/${encodeURIComponent(ch)}` });
+  if (!chosen || isRadicalComponent(rad, chosen)) {
+    return rad ? { kind: 'radical', n: rad.n, shape: rad.shape, ja: rad.ja, links: radicalLinks(table, rad) } : null;
+  }
+  const info = componentInfo(table, components, chosen);
+  if (info.n) return { kind: 'radical', n: info.n, shape: chosen, ja: info.ja, links: radicalLinks(table, { n: info.n, shape: chosen }) };
+  const own = table.components?.[chosen];
+  if (own) return { kind: 'component', shape: chosen, ja: own.ja, links: [wiktionary(own.shape || chosen)] };
+  const links = isKanji(chosen) ? [...dictionaryLinks(chosen, 'kanji'), wiktionary(chosen)] : [wiktionary(chosen)];
+  return { kind: 'component', shape: chosen, ja: info.ja, links };
+}
+
 // KANJIDIC2 grade → label. 1–6: taught in that year of primary school; 8: the rest of
 // the jōyō kanji; 9–10: jinmeiyō (names).
 export function gradeLabel(g) {
@@ -134,7 +157,7 @@ export function gradeLabel(g) {
 // Loading
 // ---------------------------------------------------------------------------
 
-let basics = null; // Promise<{ table, parts, components } | null>
+let basics = null; // Promise<{ table, parts, components, files } | null>
 let basicsValue; // the resolved value, for synchronous reads (undefined until loaded)
 const shards = new Map(); // shard name → Promise<object>
 let warned = false;
@@ -146,18 +169,19 @@ async function getJson(name) {
   return res.json();
 }
 
-// { table, parts, components }, or null when the data isn't installed. Rejects on a
-// network failure (e.g. offline before it was ever loaded); the next call retries.
+// { table, parts, components, files }, or null when the data isn't installed. files: the
+// detail files that exist (meta.json; null for data built before it listed them). Rejects
+// on a network failure (e.g. offline before it was ever loaded); the next call retries.
 export function loadBasics() {
   if (!basics) {
-    basics = Promise.all([getJson('radicals.json'), getJson('parts.json'), getJson('components.json')])
-      .then(([table, parts, components]) => {
+    basics = Promise.all([getJson('radicals.json'), getJson('parts.json'), getJson('components.json'), getJson('meta.json')])
+      .then(([table, parts, components, meta]) => {
         if (!table || !parts || !components) {
           if (!warned) console.info('[kanji] breakdown data is not installed (site/kanji/; see `kanjinexus kanji build`)');
           warned = true;
           return (basicsValue = null);
         }
-        return (basicsValue = { table, parts, components });
+        return (basicsValue = { table, parts, components, files: Array.isArray(meta?.files) ? new Set(meta.files) : null });
       })
       .catch((err) => {
         basics = null;
@@ -170,12 +194,18 @@ export function loadBasics() {
 // Synchronous view of loadBasics(): the data, null if not installed, undefined if not loaded yet.
 export const cachedBasics = () => basicsValue;
 
-const shardName = (ch) => `${(ch.codePointAt(0) >> 8).toString(16)}.json`;
+// The detail file a character's entry would be in: one per block of 256 code points.
+export const detailFile = (ch) => `${(ch.codePointAt(0) >> 8).toString(16)}.json`;
+// Whether that file exists, by the data's own list (`files`); no list: assume it does.
+export const hasDetailFile = (basics, ch) => !basics?.files || basics.files.has(detailFile(ch));
 const shardValues = new Map(); // shard name → object, once loaded
 
 // Detail entry of a kanji ({ r, f?, p?, s?, g?, q?, m? }), or null if there is none.
+// Nothing is fetched when the data isn't installed or has no file for it (々, kana).
 export async function loadDetail(ch) {
-  const name = shardName(ch);
+  const b = await loadBasics();
+  if (!b || !hasDetailFile(b, ch)) return null;
+  const name = detailFile(ch);
   if (!shards.has(name)) {
     shards.set(
       name,
@@ -195,6 +225,7 @@ export async function loadDetail(ch) {
 
 // Synchronous view of loadDetail(): the entry, null if none, undefined if not loaded yet.
 export function cachedDetail(ch) {
-  const shard = shardValues.get(shardName(ch));
+  if (basicsValue === null || (basicsValue && !hasDetailFile(basicsValue, ch))) return null;
+  const shard = shardValues.get(detailFile(ch));
   return shard ? shard[ch] || null : undefined;
 }

@@ -1,5 +1,5 @@
 {
-  "_comment": "部首 table for kanjinexus kanji build and the app (site/kanji/radicals.json). radicals[n-1] is Kangxi radical n: ch = its usual Japanese form, alt = other spellings, ja/en = name and meaning, forms = names of its variant shapes (the name wherever that shape appears), pos = names of the usual shape by position (KanjiVG: left right top bottom tare nyo kamae), jitenon = its page on 漢字辞典オンライン (https://kanji.jitenon.jp/cat/<jitenon>, which files 夂 and 夊 together). standIns: KRADFILE stand-in → shape shown; shapes: KanjiVG code point → shape shown; components: names for KRADFILE components that are neither a radical nor named by their own meaning (个 stands for ひとやね); display: how to draw a shape whose own code point many fonts lack (CJK Radicals Supplement), keeping it distinct in the data (⻏ in 部 and ⻖ in 院 both show as 阝).",
+  "_comment": "部首 table for kanjinexus kanji build and the app (site/kanji/radicals.json). radicals[n-1] is Kangxi radical n: ch = its usual Japanese form, alt = other spellings, ja/en = name and meaning, forms = names of its variant shapes (the name wherever that shape appears), pos = names of the usual shape by position (KanjiVG: left right top bottom tare nyo kamae), jitenon = its page on 漢字辞典オンライン (https://kanji.jitenon.jp/cat/<jitenon>, which files 夂 and 夊 together). standIns: KRADFILE stand-in → shape shown; shapes: KanjiVG code point → shape shown; components: names for KRADFILE components that are neither a radical nor named by their own meaning (个 stands for ひとやね), and shape, the character a stand-in means (𠆢), which the app's lookup links use; display: how to draw a shape whose own code point many fonts lack (CJK Radicals Supplement), keeping it distinct in the data (⻏ in 部 and ⻖ in 院 both show as 阝).",
   "radicals": [
     {"ch": "一", "ja": "いち", "en": "one", "jitenon": "bushu01001"},
     {"ch": "丨", "ja": "ぼう", "en": "line", "jitenon": "bushu01003"},
@@ -218,6 +218,6 @@
   ],
   "standIns": {"化": "亻", "并": "丷", "刈": "刂", "込": "⻌", "尚": "⺌", "忙": "忄", "扎": "扌", "汁": "氵", "犯": "犭", "艾": "艹", "邦": "⻏", "阡": "⻖", "老": "耂", "杰": "灬", "礼": "礻", "疔": "疒", "禹": "禸", "初": "衤", "買": "罒", "滴": "啇", "ノ": "丿", "｜": "丨", "ハ": "八", "ヨ": "彐"},
   "shapes": {"⺨": "犭", "⻞": "飠", "⺤": "爫", "⺕": "彐", "辶": "⻌"},
-  "components": {"个": {"ja": "ひとやね", "en": "person (top)"}, "乞": {"ja": "毎・気の上", "en": "top of 毎 and 気"}},
+  "components": {"个": {"ja": "ひとやね", "en": "person (top)", "shape": "𠆢"}, "乞": {"ja": "毎・気の上", "en": "top of 毎 and 気", "shape": "𠂉"}},
   "display": {"⻌": "辶", "⻏": "阝", "⻖": "阝", "⺗": "㣺", "⺌": "小"}
 }
