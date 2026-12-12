@@ -36,6 +36,8 @@ session can't read that repository, say so before starting.
 - Deploy: CI stamps the site with `bh static stamp` and checks the changelog with
   `bh static version-check` (ccn8-caleb/build-helpers; `BH_VERSION` in the workflow pins
   the release). To try a stamp locally, run it on a copy of `site/`, never the working tree.
+  The check and browser-test steps run through `bh run`, so each job keeps a
+  `bh-report-<job>` artifact of what ran; start a new step the same way.
 - Browser tests: `tests/c8/browsers/` is a copied concatn8-modules release (never edit
   it; refresh it with that repository's `tools/vendor.sh tests/c8`), and
   `tests/browsers.json` lists the pages, a `ready` selector for each and the steps that

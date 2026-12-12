@@ -15,7 +15,7 @@ permissions:
 
 # Version of bh (build-helpers) used to stamp the site, as in the deploy workflow.
 env:
-  BH_VERSION: v0.1.2
+  BH_VERSION: v0.2.0
 
 jobs:
   safari:
@@ -36,7 +36,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          go install github.com/ccn8-caleb/build-helpers/cmd/bh@${{ env.BH_VERSION }}
+          # bh needs a newer Go than go.mod; fetched for this command only.
+          GOTOOLCHAIN=auto go install github.com/ccn8-caleb/build-helpers/cmd/bh@${{ env.BH_VERSION }}
           cp -r site "$RUNNER_TEMP/site"
           tools/kanji-data.sh "$RUNNER_TEMP/site/kanji"
           "$(go env GOPATH)/bin/bh" static stamp "$RUNNER_TEMP/site" "${GITHUB_SHA::12}" -x dict -x kanji -x js/import/vendor
