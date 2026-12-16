@@ -273,7 +273,7 @@ export function noteToEntry(note, m) {
   if (hasFurigana(main)) {
     const f = parseFurigana(main);
     main = f.base;
-    readingFromMain = f.reading;
+    readingFromMain = firstVariant(f.reading); // "見[み]る、観る" → みる, not みる、観る
   }
   main = firstVariant(main).replace(/\s+/g, '');
 

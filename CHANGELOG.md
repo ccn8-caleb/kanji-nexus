@@ -7,6 +7,16 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
+## [0.7.3] — 2026-12-16 — Anki readings and more tests
+
+### Fixed
+
+- **Anki import: a word field with furigana and a second spelling** (見[み]る、観る) now gets the reading of the first spelling (みる). It used to take the kana of both (みるる).
+
+### Notes
+
+- Unit tests now cover the Anki parser from text exports to the doc, example sentences, the graph's clusters, kanji edits, link types, reading suggestions and the v1 migration: line coverage of the tested modules is 95% (was 67%). The Go tool gains tests for reading, writing, linting and pruning the data (52% of statements, was 23%).
+
 ## [0.7.2] — 2026-12-08 — Drill in daily shares
 
 The first step of the SRS drill rework for 0.8.0 ([decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md)).
