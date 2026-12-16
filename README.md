@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img alt="Version 0.8.3" src="https://img.shields.io/badge/version-0.8.3-2563eb"></a>
+  <a href="CHANGELOG.md"><img alt="Version 0.8.4" src="https://img.shields.io/badge/version-0.8.4-2563eb"></a>
   <a href="https://github.com/ccn8-caleb/kanji-nexus/actions/workflows/static.yml"><img alt="CI" src="https://github.com/ccn8-caleb/kanji-nexus/actions/workflows/static.yml/badge.svg?branch=master"></a>
   <a href="#tests-and-coverage"><img alt="Coverage 97%" src="https://img.shields.io/badge/coverage-97%25-10b981"></a>
   <a href="#browsers-and-pwa"><img alt="PWA: installable, offline" src="https://img.shields.io/badge/PWA-installable%20%C2%B7%20offline-10b981"></a>
@@ -35,8 +35,8 @@
 
 | | |
 | --- | --- |
-| **Version** | 0.8.3 (alpha). The live app at [kanjinexus.concatn8.com](https://kanjinexus.concatn8.com) updates when a release reaches `master`. |
-| **Tests** | 112 unit tests, plus Go tests for the build tool (53% of its statements). Coverage of the 14 app modules they load: **97% of lines**, 90% of branches, 97% of functions. The pages are exercised by the browser tests. [Details](#tests-and-coverage) |
+| **Version** | 0.8.4 (alpha). The live app at [kanjinexus.concatn8.com](https://kanjinexus.concatn8.com) updates when a release reaches `master`. |
+| **Tests** | 118 unit tests, plus Go tests for the build tool (53% of its statements). Coverage of the 15 app modules they load: **99% of lines**, 90% of branches, 98% of functions. The pages are exercised by the browser tests. [Details](#tests-and-coverage) |
 | **Browsers** | Tested automatically in Chrome, Edge, Chromium, Firefox and WebKit, at desktop and phone sizes. Real Safari and real phones not checked yet. [Details](#browsers-and-pwa) |
 | **PWA** | Installable, and every page works offline after one visit |
 | **Your data** | Stays in your browser. Optional sync to a hidden folder in your own Google Drive |
@@ -85,7 +85,8 @@ Kanji Nexus turns your vocabulary notebook into a connected map. Each kanji is a
 * **Several maps.** Each map is a separate graph with its own layout and undo history: one for a textbook, one for a JLPT level, one imported from Anki. Switch from the map name next to the logo; **Manage maps…** renames, duplicates, downloads and deletes them.
 * **Import Anki decks** from the same menu: `.apkg` / `.colpkg` (Anki 2.0, 2.1 and the newer zstd format) or a “Notes in Plain Text” / CSV / TSV export. The importer guesses the word, reading and meaning fields (you can change them), previews the result, understands furigana syntax (`日本[にほん]`) and kanji decks (on/kun), and can bring your Anki review progress into the drill. Import into a new map or add to the open one. The file is read on your device and never uploaded. The SQLite reader ([sql.js](https://github.com/sql-js/sql.js), MIT) and Zstandard decoder ([fzstd](https://github.com/101arrowz/fzstd), MIT) are vendored in `site/js/import/vendor/` and load only when you import.
 * **Example sentences** come along too: each word gets the example from its note (Kaishi, Core and similar decks are recognised), and notes that are only a sentence become examples of the words they contain rather than map nodes.
-* **Clean up this map** (map menu) checks a map and suggests fixes you can tick and apply in one undoable step: sentences stored as words, one-kanji words read in katakana, readings that don't fit the spelling, empty readings/meanings filled from the dictionary, and readings for kanji that have none. A kanji's readings come from KANJIDIC2 (in the kanji breakdown data), ticked to apply, and as a second choice from the readings of the map's words that use it (a guess, so not ticked); where both exist you pick one. When the dictionary or the kanji data isn't installed, or can't be reached offline, the dialog says what it couldn't check.
+* **New kanji get every reading KANJIDIC2 lists.** A kanji that arrives with no readings (added by hand, created with a word, imported from Anki, made by the clean-up) is filled with all of KANJIDIC2's on and kun readings from the kanji breakdown data, as part of the same edit: one Undo takes both back. Readings you or your deck gave are never replaced. Adding never waits for the data: without it (not installed, or offline before it was loaded) the kanji stays empty for the clean-up. In the map's kanji panel, KANJIDIC2 readings a kanji doesn't have yet show as chips to add.
+* **Clean up this map** (map menu) checks a map and suggests fixes you can tick and apply in one undoable step: sentences stored as words, one-kanji words read in katakana, readings that don't fit the spelling, empty readings/meanings filled from the dictionary, and readings for kanji that have none. Those readings come only from KANJIDIC2 (every one it lists); a kanji made from a one-kanji word gets them too. When the dictionary or the kanji data isn't installed, or can't be reached offline, the dialog says what it couldn't check.
 * **Drill progress is shared by spelling**, so a word in several maps is one card. The drill can run on this map or on all maps.
 
 ### Drill sessions
@@ -231,15 +232,16 @@ node --test --experimental-test-coverage \
   --test-coverage-exclude='tests/**' --test-coverage-exclude='site/js/c8/**' tests/*.test.mjs
 ```
 
-The tests cover the pure modules (`schema` with the v1 migration, `graph` with clusters, `ops`, `srs` with the daily plan, today's progress, the forecast and change notifications, `decks`, `progress` (streaks, milestones, the session summary and the backlog), `drill-sync` (what Drive sync carries and its merges), `examples`, `kanji-info`, `anki-parse` from text exports to the doc, the map clean-up's `scan` (its suggestions, where kanji readings come from, what it couldn't check, and its fixes), `version`), the breakdown's HTML (`breakdown-view`) and progress storage, with a small DOM stub (`tests/dom-stub.mjs`), and check that `site/data` is in canonical form. Coverage on 2026-12-16 (0.8.3):
+The tests cover the pure modules (`schema` with the v1 migration, `graph` with clusters, `ops`, `srs` with the daily plan, today's progress, the forecast and change notifications, `decks`, `progress` (streaks, milestones, the session summary and the backlog), `drill-sync` (what Drive sync carries and its merges), `examples`, `kanji-info`, `anki-parse` from text exports to the doc, the map clean-up's `scan` (its suggestions, KANJIDIC2's kanji readings, what it couldn't check, and its fixes), `kanji-fill` (KANJIDIC2 readings for new kanji, and the watcher that adds them to the edit), `version`), the breakdown's HTML (`breakdown-view`) and progress storage, with a small DOM stub (`tests/dom-stub.mjs`), and check that `site/data` is in canonical form. Coverage on 2026-12-16 (0.8.4):
 
 | Module | Lines | Branches | Functions |
 | --- | ---: | ---: | ---: |
 | `core/schema.js` | 100% | 91% | 100% |
 | `core/constants.js` | 93% | 75% | 100% |
-| `core/graph.js` | 100% | 95% | 100% |
+| `core/graph.js` | 100% | 98% | 100% |
 | `core/ops.js` | 100% | 96% | 100% |
-| `core/kanji-info.js` | 82% | 97% | 78% |
+| `core/kanji-info.js` | 96% | 94% | 90% |
+| `core/kanji-fill.js` | 100% | 96% | 100% |
 | `core/breakdown-view.js` | 92% | 79% | 90% |
 | `core/srs.js` | 100% | 84% | 97% |
 | `core/decks.js` | 100% | 96% | 100% |
@@ -248,8 +250,8 @@ The tests cover the pure modules (`schema` with the v1 migration, `graph` with c
 | `core/version.js` | 100% | 50% | 100% |
 | `core/examples.js` | 100% | 99% | 100% |
 | `import/anki-parse.js` | 99% | 85% | 100% |
-| `cleanup/scan.js` | 100% | 83% | 93% |
-| **All 14** | **97%** | **90%** | **97%** |
+| `cleanup/scan.js` | 100% | 82% | 93% |
+| **All 15** | **99%** | **90%** | **98%** |
 
 The pages, the store, sync and the map canvas (24 more modules) aren't unit-tested. The shared modules in `site/js/c8/` are tested in concatn8-modules. Add a test with every change to the modules above.
 
@@ -329,6 +331,8 @@ site/
                    (built at deploy, not committed)
     breakdown-view.js  the breakdown and its lookup links as HTML, shared by the map
                    inspector and the kanji pop-up
+    kanji-fill.js  KANJIDIC2 readings for kanji with none: fills (pure), the readings a
+                   kanji lacks, and the watcher that fills new kanji as part of their edit
     kanji-popup.js the kanji pop-up (Stats & Index, SRS drill): view-only details in a
                    shared modal / bottom sheet
   js/c8/           shared concatn8 modules, copied from a ccn8-caleb/concatn8-modules
@@ -357,7 +361,7 @@ tools/kanjinexus/  Go CLI for site/data, and the dictionary and kanji files CI b
 
 Some rules the code follows:
 
-* Pages read data from `store.graph` and change it only through `store.edit((doc) => ops.…)`. That one path gives undo, persistence, and re-rendering on every page and in other tabs.
+* Pages read data from `store.graph` and change it only through `store.edit((doc) => ops.…)`. That one path gives undo, persistence, and re-rendering on every page and in other tabs. `store.amend(fn)` is the same without a new undo step, for a change that belongs to the last edit (the KANJIDIC2 readings `core/kanji-fill.js` adds to new kanji).
 * Each page starts with `const { store, focusId } = await initPage('<id>')`.
 * Pages link to each other with `?focus=<node id>`. Node IDs are `k:<kanji>` and `w:<word key>`.
 

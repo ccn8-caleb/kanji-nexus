@@ -95,14 +95,23 @@ async function loadGraphs() {
   return graphs;
 }
 
+// A kanji in several maps is one card, from the first map that has readings for it (an
+// empty copy in the open map doesn't hide the readings another map has).
 function allCards() {
   const seen = new Set();
   const cards = [];
+  const kanjiAt = new Map(); // kanji id → its index in cards
   for (const g of state.graphs || [store.graph]) {
     for (const k of g.kanji.values()) {
-      if (seen.has(k.id)) continue;
+      const card = { ...k, graph: g, reading: [joinReadings(k.on), joinReadings(k.kun)].filter(Boolean).join(' / '), tags: [] };
+      if (kanjiAt.has(k.id)) {
+        const i = kanjiAt.get(k.id);
+        if (!cards[i].reading && card.reading) cards[i] = card;
+        continue;
+      }
       seen.add(k.id);
-      cards.push({ ...k, graph: g, reading: [joinReadings(k.on), joinReadings(k.kun)].filter(Boolean).join(' / '), tags: [] });
+      kanjiAt.set(k.id, cards.length);
+      cards.push(card);
     }
     for (const w of g.words.values()) {
       if (seen.has(w.id)) continue;
@@ -958,6 +967,11 @@ store.subscribe(({ reason }) => {
   // one. A deck on a named map keeps it.
   if (reason === 'switch' && state.scope === 'map') return refilter({ cluster: null });
   refreshDeck();
+});
+// A deck over other maps sees their edits from another tab (store's own notices cover only
+// the open map) when this tab comes back into view.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && state.scope !== 'map' && state.scope !== store.currentMap?.id) refreshDeck();
 });
 // Progress changed elsewhere (sync, another tab, an import): new numbers, same session.
 onSrsChange(({ source }) => {

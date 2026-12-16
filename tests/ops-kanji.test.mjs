@@ -1,12 +1,10 @@
-// More editing rules (site/js/core/ops.js): kanji edits, word updates, tags, link types,
-// and reading suggestions from a kanji's words.
+// More editing rules (site/js/core/ops.js): kanji edits, word updates, tags and link types.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { emptyDoc } from '../site/js/core/schema.js';
 import {
-  addKanji, updateKanji, renameKanji, deleteKanji, addWord, updateWord, toggleTag, setLink, removeLink, findLink, renameWord, suggestReadings,
+  addKanji, updateKanji, renameKanji, deleteKanji, addWord, updateWord, toggleTag, setLink, removeLink, findLink, renameWord,
 } from '../site/js/core/ops.js';
-import { buildGraph } from '../site/js/core/graph.js';
 
 test('kanji can be added once, updated, renamed and deleted with their layout', () => {
   const doc = emptyDoc();
@@ -75,22 +73,4 @@ test('renaming a word onto its link partner drops the self-link, and keeps its l
   assert.deepEqual(doc.layout.words['構成'], [5, 6]);
   assert.ok(findLink(doc, '構成', '組織'));
   assert.equal(renameWord(doc, '構成', '構成').ok, false);
-});
-
-test('suggestReadings guesses on and kun readings from a kanji\'s words', () => {
-  const doc = emptyDoc();
-  addKanji(doc, '学', { on: [], kun: [] });
-  addWord(doc, '学校', { reading: 'がっこう' });
-  addWord(doc, '大学', { reading: 'だいがく' });
-  addWord(doc, '学ぶ', { reading: 'まなぶ' });
-  addWord(doc, '学者', {}); // no reading: skipped
-  const s = suggestReadings(buildGraph(doc), 'k:学');
-  assert.deepEqual(s.on.sort(), ['ガク', 'ガッ'].sort());
-  assert.deepEqual(s.kun, ['まなぶ']);
-  assert.deepEqual(suggestReadings(buildGraph(doc), 'k:無'), { on: [], kun: [] });
-  // Readings the kanji already has are left out (大学 is explained by ガク; 学校's がっ
-  // isn't, so ガッ is still offered).
-  doc.kanji['学'].on = ['ガク'];
-  doc.kanji['学'].kun = ['まなぶ'];
-  assert.deepEqual(suggestReadings(buildGraph(doc), 'k:学'), { on: ['ガッ'], kun: [] });
 });

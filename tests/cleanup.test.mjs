@@ -1,6 +1,5 @@
-// Map clean-up, the pure part (site/js/cleanup/scan.js): what the check suggests, where
-// kanji readings come from (KANJIDIC2 or the map's words), what it reports it couldn't
-// look at, and what apply() changes.
+// Map clean-up, the pure part (site/js/cleanup/scan.js): what the check suggests, kanji
+// readings from KANJIDIC2, what it reports it couldn't look at, and what apply() changes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { emptyDoc } from '../site/js/core/schema.js';
@@ -23,39 +22,22 @@ function mapDoc() {
   return doc;
 }
 
-test('kanji without readings get KANJIDIC2 first, the words as a choice, checked only from KANJIDIC2', async () => {
+test('kanji without readings get every reading KANJIDIC2 lists, and nothing guessed from words', async () => {
   const { groups, kanjiData, unchecked } = await scan(mapDoc(), { lookup: dict({}), meaningText, tagsFor, kanjiInfo });
   assert.equal(kanjiData, true);
   assert.deepEqual(unchecked, { words: 0, kanji: 0 });
-  const by = Object.fromEntries(groups.kanjiReadings.map((it) => [it.ch, it]));
-  // 校 came with 学校 and has no KANJIDIC2 entry here: the words' guess only, unchecked.
-  assert.deepEqual(Object.keys(by).sort(), ['学', '校', '海'].sort());
-  assert.equal(by['人'], undefined);
-  assert.deepEqual(by['校'].choices.map((c) => c.source), ['words']);
-  assert.equal(by['校'].checked, false);
-  assert.deepEqual(by['学'].choices.map((c) => c.source), ['kanjidic', 'words']);
-  assert.deepEqual(by['学'].choices[0], { source: 'kanjidic', on: ['ガク'], kun: ['まな.ぶ'] });
-  assert.deepEqual(by['学'].choices[1].kun, ['まなぶ']);
-  assert.equal(by['学'].checked, true);
-  assert.deepEqual(by['海'].choices, [{ source: 'kanjidic', on: ['カイ'], kun: ['うみ'] }]);
+  // 校 came with 学校 and has no KANJIDIC2 entry here: nothing to offer. 人 has readings.
+  assert.deepEqual(groups.kanjiReadings, [
+    { id: 'y:学', ch: '学', on: ['ガク'], kun: ['まな.ぶ'] },
+    { id: 'y:海', ch: '海', on: ['カイ'], kun: ['うみ'] },
+  ]);
 });
 
-test('without the kanji data, kanji readings are only guessed from the words, and not checked', async () => {
-  const { groups, kanjiData } = await scan(mapDoc(), { lookup: dict({}), meaningText, tagsFor });
+test('without the kanji data, there are no kanji readings to offer', async () => {
+  const { groups, kanjiData, unchecked } = await scan(mapDoc(), { lookup: dict({}), meaningText, tagsFor });
   assert.equal(kanjiData, false);
-  const gaku = groups.kanjiReadings.find((it) => it.ch === '学');
-  assert.deepEqual(gaku.choices.map((c) => c.source), ['words']);
-  assert.equal(gaku.checked, false);
-  assert.equal(groups.kanjiReadings.find((it) => it.ch === '海'), undefined); // no words, no data
-});
-
-test("the words' guess isn't offered again when it is the same as KANJIDIC2's", async () => {
-  const doc = emptyDoc();
-  addKanji(doc, '学', { on: [], kun: [] });
-  addWord(doc, '学ぶ', { reading: 'まなぶ', meaning: 'to learn' }); // guess: kun まなぶ
-  const { groups } = await scan(doc, { lookup: dict({}), meaningText, tagsFor, kanjiInfo: async () => ({ k: ['まな.ぶ'] }) });
-  const gaku = groups.kanjiReadings.find((it) => it.ch === '学');
-  assert.deepEqual(gaku.choices, [{ source: 'kanjidic', on: [], kun: ['まな.ぶ'] }]);
+  assert.equal(unchecked.kanji, 0);
+  assert.deepEqual(groups.kanjiReadings, []);
 });
 
 test('words and kanji that could not be looked up are counted, not dropped silently', async () => {
@@ -70,8 +52,7 @@ test('words and kanji that could not be looked up are counted, not dropped silen
   assert.equal(r.unchecked.words, 1);
   assert.equal(r.unchecked.kanji, 4); // 学, 校, 海 and 外 (校 and 外 created with their words)
   assert.deepEqual(r.groups.fill, []);
-  // The words' guess still stands for 学.
-  assert.deepEqual(r.groups.kanjiReadings.find((it) => it.ch === '学').choices.map((c) => c.source), ['words']);
+  assert.deepEqual(r.groups.kanjiReadings, []);
 });
 
 test("a missing dictionary is reported as missing, and fills come from it when it's there", async () => {
@@ -84,20 +65,18 @@ test("a missing dictionary is reported as missing, and fills come from it when i
   assert.deepEqual(found.groups.fill.map((it) => [it.key, it.choices[0].reading, it.choices[0].meaning]), [['海外', 'かいがい', 'abroad']]);
 });
 
-test('apply writes the chosen readings into empty kanji only', async () => {
+test('apply writes KANJIDIC2\'s readings into empty kanji only', async () => {
   const doc = mapDoc();
   const result = await scan(doc, { lookup: dict({}), meaningText, tagsFor, kanjiInfo });
-  const gaku = result.groups.kanjiReadings.find((it) => it.ch === '学');
-  gaku.choice = 1; // the words' guess
   const { counts } = apply(doc, result, new Set(result.groups.kanjiReadings.map((it) => it.id)));
   assert.equal(counts.kanjiReadings, result.groups.kanjiReadings.length);
-  assert.deepEqual(doc.kanji['学'].kun, ['まなぶ']);
+  assert.deepEqual(doc.kanji['学'].kun, ['まな.ぶ']);
   assert.deepEqual(doc.kanji['海'], { ...doc.kanji['海'], on: ['カイ'], kun: ['うみ'] });
   assert.deepEqual(doc.kanji['人'].on, ['ジン']);
   // A second apply changes nothing: the kanji have readings now.
   assert.equal(apply(doc, result, new Set(result.groups.kanjiReadings.map((it) => it.id))).counts.kanjiReadings, 0);
   // The stored arrays are copies, not the suggestion's own.
-  result.groups.kanjiReadings.find((it) => it.ch === '海').choices[0].on.push('X');
+  result.groups.kanjiReadings.find((it) => it.ch === '海').on.push('X');
   assert.deepEqual(doc.kanji['海'].on, ['カイ']);
 });
 
@@ -129,4 +108,19 @@ test('the other groups: sentences, kanji read in katakana, readings that do not 
   assert.equal(doc.kanji['借'].notes, 'borrow');
   assert.equal(doc.words['借りる'].reading, 'かりる');
   assert.equal(doc.words['会議'].meaning, 'meeting');
+});
+
+test("a kanji made from a one-kanji word gets KANJIDIC2's readings with the word's", async () => {
+  const doc = emptyDoc();
+  addWord(doc, '借', { reading: 'シャク', meaning: 'borrow' }); // creates 借
+  addKanji(doc, '海', { on: ['かい'], kun: [] }); // has a reading: KANJIDIC2's not added
+  addWord(doc, '海', { reading: 'カイ' });
+  const info = { 借: { o: ['シャク'], k: ['か.りる'] }, 海: { o: ['カイ'], k: ['うみ'] } };
+  const result = await scan(doc, { lookup: dict({}), meaningText, tagsFor, kanjiInfo: async (ch) => info[ch] || null });
+  const by = Object.fromEntries(result.groups.kanjiWords.map((it) => [it.ch, it]));
+  assert.deepEqual(by['借'].readings, { on: ['シャク'], kun: ['か.りる'] });
+  assert.equal(by['海'].readings, undefined);
+  apply(doc, result, new Set(result.groups.kanjiWords.map((it) => it.id)));
+  assert.deepEqual([doc.kanji['借'].on, doc.kanji['借'].kun], [['シャク'], ['か.りる']]);
+  assert.deepEqual(doc.kanji['海'].on, ['かい']); // カイ is the same reading
 });
