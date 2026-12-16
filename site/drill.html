@@ -60,6 +60,7 @@
         <summary class="controls-summary"><span id="controls-summary-text"></span><span class="controls-chevron" data-icon="chevronDown"></span></summary>
         <div class="controls-body">
         <div class="card-heading" data-ja="デッキ" data-en="Deck">デッキ</div>
+        <div class="deck-list" id="deck-list"></div>
         <div class="controls-row">
           <div class="seg-group" data-tip-ja="同じ語は複数のマップにあっても1枚のカード" data-tip-en="A word in several maps is still one card">
             <button type="button" class="seg-btn" data-scope="map" data-ja="このマップ" data-en="This map">このマップ</button>
@@ -75,6 +76,23 @@
             <button type="button" class="seg-btn" data-dir="reading-to-kanji" data-ja="読み → 漢字" data-en="Reading → Kanji">読み → 漢字</button>
           </div>
           <button type="button" id="btn-toggle-cram" class="tb-btn" data-tip-ja="今日の分を超えて、期限前のカードや新しいカードも練習" data-tip-en="Go beyond today's cards: cards not due yet and new ones"></button>
+        </div>
+        <div class="controls-row filter-row">
+          <div class="seg-group" data-tip-ja="このデッキの向きでの学習状況" data-tip-en="How far along each card is, in this deck's direction">
+            <button type="button" class="seg-btn" data-status="all" data-ja="すべて" data-en="Any status">すべて</button>
+            <button type="button" class="seg-btn" data-status="new" data-ja="未学習" data-en="New">未学習</button>
+            <button type="button" class="seg-btn" data-status="due" data-ja="期限" data-en="Due">期限</button>
+            <button type="button" class="seg-btn" data-status="learning" data-ja="学習中" data-en="Learning">学習中</button>
+            <button type="button" class="seg-btn" data-status="mastered" data-ja="定着" data-en="Mastered">定着</button>
+          </div>
+          <label class="select-field" data-tip-ja="共有する熟語でつながった漢字のまとまり" data-tip-en="Kanji joined by the words they share">
+            <span data-ja="クラスター" data-en="Cluster">クラスター</span>
+            <select id="filter-cluster"></select>
+          </label>
+          <label class="select-field" id="component-field" hidden data-tip-ja="この部品を含む漢字と、その漢字の熟語" data-tip-en="The kanji with this component, and their words">
+            <span data-ja="部品" data-en="Component">部品</span>
+            <select id="filter-component"></select>
+          </label>
         </div>
         <div class="tag-filter-row" id="drill-tag-pills"></div>
         </div>

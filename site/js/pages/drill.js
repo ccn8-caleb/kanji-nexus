@@ -23,7 +23,8 @@ import { initPage, navigate, openInMap, DRILL_SESSION_KEY } from '../core/hub.js
 import { buildGraph } from '../core/graph.js';
 import { examplesHtml } from '../core/examples.js';
 import { openKanjiPopup, isKanjiPopupOpen } from '../core/kanji-popup.js';
-import { loadBasics, loadDetail } from '../core/kanji-info.js';
+import { loadBasics, loadDetail, cachedBasics, componentIndex, componentInfo, glyph } from '../core/kanji-info.js';
+import { cleanFilters, sameFilters, deckContext, inDeck as matchesDeck, loadDecks, saveDecks, addDeck, removeDeck, STATUSES, MASTERED_DAYS } from '../core/decks.js';
 
 const $ = (id) => document.getElementById(id);
 const { store } = await initPage('drill');
@@ -36,11 +37,16 @@ const state = {
   view: 'home', // 'home' | 'session'
   srs: loadSrs(),
   settings: loadDrillSettings(), // new cards a day, review cap (this device)
-  scope: localStorage.getItem(SCOPE_KEY) === 'all' ? 'all' : 'map', // this map | all maps
+  // The deck: the current filters (core/decks.js), and the saved decks to pick from.
+  scope: localStorage.getItem(SCOPE_KEY) === 'all' ? 'all' : 'map', // this map | all maps | a map id
   graphs: null, // [graph] for the current scope, current map first
   deckType: 'all', // 'all' | 'word' | 'kanji'
   direction: 'kanji-to-reading', // | 'reading-to-kanji'
-  tagFilter: 'all',
+  tags: [], // grammar tags (any of them)
+  cluster: null, // kanji id whose cluster the deck is
+  component: null, // component whose family the deck is
+  status: 'all', // 'all' | 'new' | 'due' | 'learning' | 'mastered'
+  decks: loadDecks(),
   practiceAll: false, // practice ahead: the whole deck, due or not, beyond today's limits
   queue: [],
   done: 0,
@@ -57,8 +63,14 @@ const record = (card) => state.srs[keyOf(card)] || freshRecord();
 // ---------------------------------------------------------------------------
 // Graphs in scope: the current map, or every map (current first so its context wins).
 // Progress is keyed by node id ("w:構造"), so a word in several maps is one card.
+// A deck saved on another map keeps that map (scope = its id); if it was deleted, the
+// open map stands in.
 async function loadGraphs() {
-  if (state.scope === 'map') return [store.graph];
+  if (state.scope === 'map' || state.scope === store.currentMap?.id) return [store.graph];
+  if (state.scope !== 'all') {
+    const d = store.maps.some((m) => m.id === state.scope) ? await store.getMapDoc(state.scope) : null;
+    return [d ? buildGraph(d) : store.graph];
+  }
   const graphs = [store.graph];
   for (const m of store.maps) {
     if (m.id === store.currentMap?.id) continue;
@@ -86,14 +98,14 @@ function allCards() {
   return cards;
 }
 
-// The deck: the cards the filters pick (kind, tag; Reading → Kanji needs a reading).
-function inDeck(card) {
-  if (state.deckType !== 'all' && card.kind !== state.deckType) return false;
-  if (state.tagFilter !== 'all' && !card.tags.includes(state.tagFilter)) return false;
-  if (state.direction === 'reading-to-kanji' && !card.reading) return false;
-  return true;
+// The deck: the cards the filters pick (core/decks.js inDeck; Reading → Kanji needs a
+// reading). The component filter needs the kanji breakdown data (loaded at start).
+const filters = () => cleanFilters(Object.fromEntries(FILTER_KEYS.map((k) => [k, state[k]])));
+function deckCards() {
+  const f = filters();
+  const ctx = { ...deckContext(f, state.graphs || [store.graph], cachedBasics()?.parts), records: state.srs, now: Date.now() };
+  return allCards().filter((c) => matchesDeck(c, f, ctx));
 }
-const deckCards = () => allCards().filter(inDeck);
 
 // Today's plan for the deck (see core/srs.js planToday). keep: card ids already in the
 // session, taken first.
@@ -127,7 +139,8 @@ function rebuildQueue() {
 // ---------------------------------------------------------------------------
 // Saved session
 // ---------------------------------------------------------------------------
-const FILTERS = ['scope', 'deckType', 'direction', 'tagFilter', 'practiceAll'];
+const FILTER_KEYS = ['scope', 'deckType', 'direction', 'tags', 'cluster', 'component', 'status'];
+const FILTERS = [...FILTER_KEYS, 'practiceAll'];
 // 2 (0.8.0): sessions are today's share of the deck. Older sessions (the whole deck at
 // once) are dropped and a new one is planned.
 const SESSION_VERSION = 2;
@@ -135,10 +148,10 @@ const SESSION_VERSION = 2;
 function saveSession() {
   try {
     if (!state.queue.length) return localStorage.removeItem(DRILL_SESSION_KEY); // finished
-    const filters = Object.fromEntries(FILTERS.map((k) => [k, state[k]]));
+    const saved = Object.fromEntries(FILTERS.map((k) => [k, state[k]]));
     localStorage.setItem(
       DRILL_SESSION_KEY,
-      JSON.stringify({ v: SESSION_VERSION, mapId: store.currentMap?.id, ...filters, queue: state.queue.map((c) => c.id), done: state.done, reviewed: [...state.reviewed], flipped: state.flipped })
+      JSON.stringify({ v: SESSION_VERSION, mapId: store.currentMap?.id, ...saved, queue: state.queue.map((c) => c.id), done: state.done, reviewed: [...state.reviewed], flipped: state.flipped })
     );
   } catch (_) {}
 }
@@ -168,8 +181,9 @@ function reconcile(ids, { flipped = state.flipped } = {}) {
 }
 
 async function resume(saved) {
-  for (const k of FILTERS) if (k in saved) state[k] = saved[k];
+  Object.assign(state, cleanFilters(saved), { practiceAll: Boolean(saved.practiceAll) });
   state.graphs = await loadGraphs();
+  if (state.component) await loadBasics().catch(() => {});
   state.done = saved.done || 0;
   state.reviewed = new Set(saved.reviewed || []);
   reconcile(saved.queue, { flipped: Boolean(saved.flipped) });
@@ -198,7 +212,7 @@ function renderStatus() {
   for (const c of cards) {
     const rec = state.srs[keyOf(c)];
     if (isNew(rec)) continue;
-    rec.interval >= 7 ? mastered++ : learning++;
+    rec.interval >= MASTERED_DAYS ? mastered++ : learning++;
   }
   const n = state.settings.newPerDay;
   const box = (label, value, color) => `<div class="stat-box"><span class="stat-label">${label}</span><span class="stat-num" style="color: var(${color});">${value}</span></div>`;
@@ -272,10 +286,79 @@ function renderForecast() {
     : '';
 }
 
+// The scope as the deck sees it: the open map's id counts as "this map".
+const scopeOf = (f) => (f.scope === store.currentMap?.id ? 'map' : f.scope);
+const isCurrentDeck = (deck) => sameFilters({ ...deck.filters, scope: scopeOf(deck.filters) }, { ...filters(), scope: scopeOf(filters()) });
+
+// Clusters of the deck's first map to pick from: each by its best-connected kanji (the
+// filter's value) and its first few kanji, biggest first; one-kanji clusters left out.
+function clusterOptions() {
+  const g = (state.graphs || [store.graph])[0];
+  return g
+    .clusters()
+    .filter((c) => c.kanji.length > 1)
+    .slice(0, 40)
+    .map((c) => {
+      const hub = [...c.kanji].sort((a, b) => g.children.get(b.id).length - g.children.get(a.id).length)[0];
+      const shown = c.kanji.slice(0, 4).map((k) => k.label).join('');
+      return { id: hub.id, label: t(`${hub.label}を含む: ${shown}${c.kanji.length > 4 ? '…' : ''}（${c.kanji.length}字・${c.words.length}語）`, `With ${hub.label}: ${shown}${c.kanji.length > 4 ? '…' : ''} (${c.kanji.length} kanji, ${c.words.length} words)`), ids: new Set(c.kanji.map((k) => k.id)) };
+    });
+}
+
+// Components two or more kanji in the deck's maps share (most shared first), named as
+// in the breakdown. null while the breakdown data loads or when it isn't installed.
+function componentOptions() {
+  const basics = cachedBasics();
+  if (!basics) return null;
+  const labels = new Set();
+  for (const g of state.graphs || [store.graph]) for (const k of g.kanji.values()) labels.add(k.label);
+  return [...componentIndex(basics.parts, basics.components, labels)]
+    .filter(([, ks]) => ks.length > 1)
+    .sort((a, b) => b[1].length - a[1].length)
+    .slice(0, 80)
+    .map(([c, ks]) => {
+      const info = componentInfo(basics.table, basics.components, c);
+      return { id: c, label: `${glyph(basics.table, c)} ${info.ja || info.en || ''}（${ks.length}）` };
+    });
+}
+
+function renderDeckPicker() {
+  $('deck-list').innerHTML =
+    state.decks
+      .map(
+        (d) => `<span class="deck-chip${isCurrentDeck(d) ? ' active' : ''}"><button type="button" class="deck-chip-name" data-deck-id="${escapeHtml(d.id)}">${escapeHtml(d.name)}</button><button type="button" class="deck-chip-del" data-delete-deck="${escapeHtml(d.id)}" aria-label="${escapeHtml(t(`「${d.name}」を削除`, `Delete "${d.name}"`))}">${icon('close')}</button></span>`
+      )
+      .join('') + `<button type="button" class="tb-btn deck-save" id="btn-save-deck">${icon('add')}${t('デッキとして保存', 'Save as deck')}</button>`;
+
+  const select = (el, options, value, any) => {
+    const opts = options || [];
+    const known = !value || opts.some((o) => o.id === value);
+    el.innerHTML = `<option value="">${any}</option>${known ? '' : `<option value="${escapeHtml(value)}">${escapeHtml(value.replace(/^k:/, ''))}</option>`}${opts
+      .map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.label)}</option>`)
+      .join('')}`;
+    el.value = value || '';
+  };
+  const clusters = clusterOptions();
+  // A cluster is chosen by any of its kanji; show it under its hub's option.
+  const clusterValue = state.cluster && (clusters.find((c) => c.ids.has(state.cluster))?.id || state.cluster);
+  select($('filter-cluster'), clusters, clusterValue, t('すべてのクラスター', 'Any cluster'));
+  const components = componentOptions();
+  $('component-field').hidden = components === null && !state.component;
+  select($('filter-component'), components, state.component, t('すべての部品', 'Any component'));
+  document.querySelectorAll('[data-status]').forEach((b) => b.classList.toggle('active', b.dataset.status === state.status));
+}
+
 function renderControls() {
   document.querySelectorAll('[data-deck-type]').forEach((b) => b.classList.toggle('active', b.dataset.deckType === state.deckType));
   document.querySelectorAll('[data-dir]').forEach((b) => b.classList.toggle('active', b.dataset.dir === state.direction));
-  document.querySelectorAll('[data-scope]').forEach((b) => b.classList.toggle('active', b.dataset.scope === state.scope));
+  // A deck saved on another map shows that map as a third choice.
+  const scope = scopeOf(state);
+  document.querySelectorAll('[data-scope]').forEach((b) => b.classList.toggle('active', b.dataset.scope === scope));
+  document.querySelector('[data-scope-other]')?.remove();
+  const otherMap = scope !== 'map' && scope !== 'all' ? store.maps.find((m) => m.id === scope) : null;
+  if (otherMap) {
+    document.querySelector('[data-scope="all"]').insertAdjacentHTML('afterend', `<button type="button" class="seg-btn active" data-scope-other data-scope="${escapeHtml(otherMap.id)}">${escapeHtml(otherMap.name)}</button>`);
+  }
   const cram = $('btn-toggle-cram');
   cram.classList.toggle('active', state.practiceAll);
   cram.textContent = state.practiceAll ? t('先取り練習中', 'Practice Ahead: ON') : t('先取り練習', 'Practice Ahead');
@@ -287,21 +370,28 @@ function renderControls() {
 
   const pills = [{ id: 'all', ja: '全品詞', en: 'All Tags' }, ...GRAMMAR_TAGS];
   $('drill-tag-pills').innerHTML = pills
-    .map((p) => `<button type="button" class="tag-pill${state.tagFilter === p.id ? ' active' : ''}" data-dtag="${p.id}">${tr(p)}</button>`)
+    .map((p) => `<button type="button" class="tag-pill${(p.id === 'all' ? !state.tags.length : state.tags.includes(p.id)) ? ' active' : ''}" data-dtag="${p.id}">${tr(p)}</button>`)
     .join('');
+  renderDeckPicker();
 
-  // One-line summary shown on phones while the filters are folded away.
+  // One-line summary shown on phones while the filters are folded away: the saved deck's
+  // name, or the filters.
+  const named = state.decks.find(isCurrentDeck);
   const deck = { all: t('すべて', 'All'), word: t('熟語', 'Words'), kanji: t('漢字', 'Kanji') }[state.deckType];
   const dir = state.direction === 'kanji-to-reading' ? t('漢字→読み', 'Kanji→Reading') : t('読み→漢字', 'Reading→Kanji');
-  const tag = state.tagFilter === 'all' ? '' : ` · ${tr(GRAMMAR_TAGS.find((g) => g.id === state.tagFilter))}`;
-  const scopeLabel = state.scope === 'all' ? t('全マップ', 'All maps') : store.currentMap?.name || '';
-  $('controls-summary-text').textContent = `${scopeLabel} · ${deck} · ${dir}${tag}${state.practiceAll ? ` · ${t('先取り', 'Ahead')}` : ` · ${t(`新規${state.settings.newPerDay}/日`, `${state.settings.newPerDay} new/day`)}`}`;
+  const tag = state.tags.map((id) => ` · ${tr(GRAMMAR_TAGS.find((g) => g.id === id))}`).join('');
+  const scopeLabel = scope === 'all' ? t('全マップ', 'All maps') : otherMap?.name || store.currentMap?.name || '';
+  const status = state.status === 'all' ? '' : ` · ${statusLabel(state.status)}`;
+  const parts = `${scopeLabel} · ${deck} · ${dir}${tag}${status}${state.cluster ? ` · ${state.cluster.slice(2)}…` : ''}${state.component ? ` · ${state.component}` : ''}`;
+  $('controls-summary-text').textContent = `${named ? named.name : parts}${state.practiceAll ? ` · ${t('先取り', 'Ahead')}` : ` · ${t(`新規${state.settings.newPerDay}/日`, `${state.settings.newPerDay} new/day`)}`}`;
 
   const total = state.done + state.queue.length;
   $('session-progress-fill').style.width = `${total ? Math.round((state.done / total) * 100) : 100}%`;
   $('session-progress-text').textContent = t(`${state.done} / ${total} 完了`, `${state.done} / ${total} done`);
   $('btn-restart-session').hidden = !state.done;
 }
+
+const statusLabel = (s) => ({ all: t('すべて', 'All'), new: t('未学習', 'New'), due: t('期限', 'Due'), learning: t('学習中', 'Learning'), mastered: t('定着', 'Mastered') })[s];
 
 // Home page or session. The session keeps its state either way.
 function showView(view) {
@@ -523,6 +613,8 @@ function rate(quality) {
 async function refilter(patch) {
   Object.assign(state, patch);
   state.graphs = await loadGraphs();
+  // A component family needs the breakdown data to know which kanji are in it.
+  if (state.component) await loadBasics().catch(() => {});
   rebuildQueue();
   saveSession();
   renderAll();
@@ -553,16 +645,59 @@ document.querySelector('main').addEventListener('click', (e) => {
   const dir = e.target.closest('[data-dir]')?.dataset.dir;
   if (dir) return refilter({ direction: dir });
   const tag = e.target.closest('[data-dtag]')?.dataset.dtag;
-  if (tag) return refilter({ tagFilter: tag, deckType: tag !== 'all' && state.deckType === 'kanji' ? 'word' : state.deckType });
+  if (tag) {
+    // Tags pick words (kanji have none): any of the chosen ones.
+    const tags = tag === 'all' ? [] : state.tags.includes(tag) ? state.tags.filter((x) => x !== tag) : [...state.tags, tag];
+    return refilter({ tags, deckType: tags.length && state.deckType === 'kanji' ? 'word' : state.deckType });
+  }
+  const status = e.target.closest('[data-status]')?.dataset.status;
+  if (status) return refilter({ status });
+  const deckId = e.target.closest('[data-deck-id]')?.dataset.deckId;
+  if (deckId) return applyDeck(state.decks.find((d) => d.id === deckId));
+  const del = e.target.closest('[data-delete-deck]')?.dataset.deleteDeck;
+  if (del) return deleteDeck(del);
+  if (e.target.closest('#btn-save-deck')) return saveCurrentDeck();
   const scope = e.target.closest('[data-scope]')?.dataset.scope;
   if (scope) {
-    localStorage.setItem(SCOPE_KEY, scope);
-    return refilter({ scope });
+    if (scope === 'map' || scope === 'all') localStorage.setItem(SCOPE_KEY, scope);
+    // Another map's cluster means nothing here.
+    return refilter({ scope, cluster: scope === state.scope ? state.cluster : null });
   }
   if (e.target.closest('#btn-toggle-cram')) return refilter({ practiceAll: !state.practiceAll });
   if (e.target.closest('#btn-restart-session')) return refilter({});
   if (e.target.closest('#btn-drill-home')) return showView('home');
 });
+
+// ---------------------------------------------------------------------------
+// Decks: saved filters (core/decks.js), on this device
+// ---------------------------------------------------------------------------
+function applyDeck(deck) {
+  if (!deck) return;
+  const f = { ...deck.filters, scope: scopeOf(deck.filters) };
+  if (f.scope === 'map' || f.scope === 'all') localStorage.setItem(SCOPE_KEY, f.scope);
+  return refilter(f);
+}
+
+// "This map" is saved as the map's id, so the deck keeps its map when another is open.
+function saveCurrentDeck() {
+  const named = state.decks.find(isCurrentDeck);
+  const name = prompt(t('デッキの名前', 'Name for this deck'), named?.name || '');
+  if (!name?.trim()) return;
+  const f = filters();
+  if (f.scope === 'map') f.scope = store.currentMap?.id || 'map';
+  state.decks = saveDecks(addDeck(loadDecks(), name, f));
+  renderControls();
+}
+
+function deleteDeck(id) {
+  const deck = state.decks.find((d) => d.id === id);
+  if (!deck || !confirm(t(`デッキ「${deck.name}」を削除しますか？（学習履歴はそのままです）`, `Delete the deck "${deck.name}"? (Progress is kept.)`))) return;
+  state.decks = saveDecks(removeDeck(loadDecks(), id));
+  renderControls();
+}
+
+$('filter-cluster').addEventListener('change', (e) => refilter({ cluster: e.target.value || null }));
+$('filter-component').addEventListener('change', (e) => refilter({ component: e.target.value || null }));
 
 // "View in map" (or a compound in the kanji pop-up): the map shows "Back to drill",
 // which reopens this session rather than the home page.
@@ -618,12 +753,13 @@ onCompactChange(syncControls);
 syncControls();
 // Picking a filter on a phone folds the panel again so the card is back in view.
 controls.addEventListener('click', (e) => {
-  if (isCompact() && e.target.closest('[data-deck-type], [data-dir]')) controls.open = false;
+  if (isCompact() && e.target.closest('[data-deck-type], [data-dir], [data-deck-id]')) controls.open = false;
 });
 
 store.subscribe(({ reason }) => {
-  // Another map opened (switcher, another tab): a "this map" session belongs to the old one.
-  if (reason === 'switch' && state.scope !== 'all') return refilter({});
+  // Another map opened (switcher, another tab): a "this map" session belongs to the old
+  // one. A deck on a named map keeps it.
+  if (reason === 'switch' && state.scope === 'map') return refilter({ cluster: null });
   refreshDeck();
 });
 // Progress changed elsewhere (sync, another tab, an import): new numbers, same session.
@@ -635,6 +771,17 @@ onSrsChange(({ source }) => {
   if (!state.flipped) renderCard();
 });
 onPrefsChange(renderAll);
+// Saved decks changed in another tab.
+window.addEventListener('storage', (e) => {
+  if (e.key === 'kanji_nexus_drill_decks') {
+    state.decks = loadDecks();
+    renderControls();
+  }
+});
+// The breakdown data names the components to pick from (and decides a component deck).
+loadBasics()
+  .then(() => (state.component ? refreshDeck() : renderControls()))
+  .catch(() => {});
 const saved = loadSession();
 if (saved) await resume(saved);
 else await refilter({});
