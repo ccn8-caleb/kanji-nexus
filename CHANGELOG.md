@@ -7,6 +7,23 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
+## [0.8.0] — 2026-12-16 — The daily drill
+
+The milestone of the SRS drill rework ([decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md)), which names it 0.8.0: daily shares with a schedule per card and direction (0.7.3 and earlier), the drill's home page (0.7.4), decks (0.7.5), component cards (0.7.6), and now feedback about today.
+
+### Added
+
+- **Today's progress in a session:** the session bar shows "8 / 22 today", counting every deck the way the daily limits do. Practice ahead still counts its own cards.
+- **End-of-session summary:** cards, how many were right the first time, Agains, new cards, milestones passed and the streak.
+- **Milestones:** 10, 25, 50, 100… cards started or mastered, and 3, 7, 14, 30… days in a row. Each pops up as it's reached and is listed in the summary.
+- **Day streaks**, shown on the home page by default, with **Show streak** in the settings to hide them. A streak stays alive until the day's cards are done.
+- **A backlog after a break is spread over days:** when reviews pile up while you're away, the home page suggests a review cap that clears them in about five days, set with one tap. With a cap, it says how many reviews wait beyond it and how long they take.
+
+### Notes
+
+- Active days are logged on this device (`kanji_nexus_drill_days`) and also read from your progress records, so a streak built on another device that syncs progress mostly carries over.
+- Unit tests cover streaks, milestones, the summary and the backlog (`core/progress.js`, 100% of lines).
+
 ## [0.7.6] — 2026-12-16 — Component cards
 
 The fourth step of the SRS drill rework for 0.8.0 ([decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md)).

@@ -14,6 +14,10 @@
 // kanji containing it; Kanji → Reading only). Component cards need the kanji breakdown
 // data, which is loaded before a session is planned or resumed.
 //
+// Feedback is about today (core/progress.js): "8 / 22 today" in the session, a summary
+// when it's done, milestones as they're passed, a day streak (unless turned off in the
+// settings), and a backlog after a break spread over days at the review cap.
+//
 // The session (queue, position, filters) is saved after every step, so leaving the
 // page — "View in map", another tab, the app being closed — never loses it. It lasts
 // until it is finished, restarted, or the filters or daily settings change.
@@ -23,12 +27,13 @@ import { GRAMMAR_TAGS, LINK_TYPES, dictionaryLinks } from '../core/constants.js'
 import { escapeHtml, isKanji, joinReadings } from '../c8/web-core/util.js';
 import { loadSrs, saveSrs, resetSrs, onSrsChange, freshRecord, nextSm2, srsKey, isNew, planToday, loadDrillSettings, saveDrillSettings, todayProgress, forecast, forecastSummary, dayOf, dayStart } from '../core/srs.js';
 import { t, tr, onPrefsChange, applyStaticText, getLang } from '../c8/web-core/prefs.js';
-import { isTyping, isCompact, onCompactChange } from '../c8/web-core/ui.js';
+import { isTyping, isCompact, onCompactChange, toast } from '../c8/web-core/ui.js';
 import { initPage, navigate, openInMap, DRILL_SESSION_KEY } from '../core/hub.js';
 import { buildGraph } from '../core/graph.js';
 import { examplesHtml } from '../core/examples.js';
 import { openKanjiPopup, isKanjiPopupOpen } from '../core/kanji-popup.js';
 import { loadBasics, loadDetail, cachedBasics, cachedDetail, componentInfo, glyph, sharedComponents, componentCard, radicalLine, lookupTarget } from '../core/kanji-info.js';
+import { activityDays, streak, loadDays, logDay, milestoneCounts, milestonesCrossed, emptyStats, cleanStats, addRating, accuracy, backlog } from '../core/progress.js';
 import { cleanFilters, sameFilters, deckContext, inDeck as matchesDeck, loadDecks, saveDecks, addDeck, removeDeck, STATUSES, MASTERED_DAYS } from '../core/decks.js';
 
 const $ = (id) => document.getElementById(id);
@@ -56,6 +61,7 @@ const state = {
   queue: [],
   done: 0,
   reviewed: new Set(), // rated in this session (not re-added when the deck changes)
+  stats: emptyStats(), // this session's numbers, for its summary (core/progress.js)
   flipped: false,
 };
 
@@ -151,6 +157,7 @@ function rebuildQueue() {
   state.queue = sessionCards();
   state.done = 0;
   state.reviewed = new Set();
+  state.stats = emptyStats();
   state.flipped = false;
 }
 
@@ -169,7 +176,7 @@ function saveSession() {
     const saved = Object.fromEntries(FILTERS.map((k) => [k, state[k]]));
     localStorage.setItem(
       DRILL_SESSION_KEY,
-      JSON.stringify({ v: SESSION_VERSION, mapId: store.currentMap?.id, ...saved, queue: state.queue.map((c) => c.id), done: state.done, reviewed: [...state.reviewed], flipped: state.flipped })
+      JSON.stringify({ v: SESSION_VERSION, mapId: store.currentMap?.id, ...saved, queue: state.queue.map((c) => c.id), done: state.done, reviewed: [...state.reviewed], stats: state.stats, flipped: state.flipped })
     );
   } catch (_) {}
 }
@@ -204,6 +211,7 @@ async function resume(saved) {
   await loadBasics().catch(() => {}); // component cards (and a component filter) need it
   state.done = saved.done || 0;
   state.reviewed = new Set(saved.reviewed || []);
+  state.stats = cleanStats(saved.stats);
   reconcile(saved.queue, { flipped: Boolean(saved.flipped) });
   saveSession();
   renderAll();
@@ -260,9 +268,46 @@ function renderHome() {
       ? t(`続ける · ${state.done} / ${state.done + left}`, `Resume · ${state.done} / ${state.done + left}`)
       : t(`始める · ${left}枚`, `Start · ${left} cards`);
   $('today-progress-fill').style.width = `${progress.total ? Math.round((progress.done / progress.total) * 100) : 100}%`;
-  $('today-progress-text').textContent = t(`今日 ${progress.done} / ${progress.total}`, `${progress.done} / ${progress.total} today`);
+  $('today-progress-text').textContent = todayText(progress);
+  renderStreak($('streak-line'));
+  renderBacklog(today);
   renderForecast();
 }
+
+const todayText = (p) => t(`今日 ${p.done} / ${p.total}`, `${p.done} / ${p.total} today`);
+
+// The day streak (core/progress.js), from this device's log and the progress records.
+const streakNow = () => streak(activityDays(state.srs, loadDays()), dayOf(Date.now()));
+
+// The streak line, unless the setting hides it or there's no streak yet. While today's
+// cards aren't done, it says they keep the streak going.
+function streakText() {
+  const s = streakNow();
+  if (!state.settings.showStreak || !s.current) return '';
+  return s.doneToday ? t(`連続 ${s.current}日`, `${s.current}-day streak`) : t(`連続 ${s.current}日。今日の分で続きます`, `${s.current}-day streak: today's cards keep it going`);
+}
+function renderStreak(el) {
+  el.textContent = streakText();
+  el.hidden = !el.textContent;
+}
+
+// Reviews piled up (core/progress.js backlog): beyond the review cap, how long it takes
+// at the cap; after a break with no cap, a cap that spreads them over a few days.
+function renderBacklog(today) {
+  const el = $('backlog-note');
+  const b = state.practiceAll ? null : backlog({ reviews: today.reviews.length, moreDue: today.moreDue, cap: state.settings.reviewCap, away: streakNow().away });
+  el.hidden = !b;
+  if (!b) return;
+  el.innerHTML = b.cap
+    ? escapeHtml(
+        t(`上限を超えた復習が${b.waiting}枚あります。1日${b.cap}枚なら、あと約${b.days}日で追いつきます。`, `${b.waiting} reviews wait beyond today's cap. At ${b.cap} a day, you'll catch up in about ${b.days} more days.`)
+      )
+    : `${escapeHtml(t(`お休みの間に復習が${b.waiting}枚たまりました。1日${b.suggested}枚に分けると、約${b.days}日で追いつきます。`, `${b.waiting} reviews piled up while you were away. At ${b.suggested} a day, you'll catch up in about ${b.days} days.`))}
+       <button type="button" class="tb-btn" data-action="spread" data-cap="${b.suggested}">${escapeHtml(t(`1日${b.suggested}枚にする`, `Spread over ${b.days} days`))}</button>`;
+}
+
+const milestoneText = ({ kind, value }) =>
+  ({ started: t(`${value}枚のカードを始めました`, `${value} cards started`), mastered: t(`${value}枚が定着しました`, `${value} cards mastered`), streak: t(`${value}日連続`, `${value} days in a row`) })[kind];
 
 // What's ahead for this deck at the current New / day, if reviews go well (core/srs.js
 // forecast): the day every card has been started, and reviews a day for 30 days.
@@ -381,6 +426,7 @@ function renderControls() {
   if (document.activeElement !== newInput) newInput.value = state.settings.newPerDay;
   if (document.activeElement !== capInput) capInput.value = state.settings.reviewCap ?? '';
   capInput.placeholder = t('なし', 'None');
+  $('set-show-streak').checked = state.settings.showStreak;
 
   const pills = [{ id: 'all', ja: '全品詞', en: 'All Tags' }, ...GRAMMAR_TAGS];
   $('drill-tag-pills').innerHTML = pills
@@ -399,9 +445,13 @@ function renderControls() {
   const parts = `${scopeLabel} · ${deck} · ${dir}${tag}${status}${state.cluster ? ` · ${state.cluster.slice(2)}…` : ''}${state.component ? ` · ${state.component}` : ''}`;
   $('controls-summary-text').textContent = `${named ? named.name : parts}${state.practiceAll ? ` · ${t('先取り', 'Ahead')}` : ` · ${t(`新規${state.settings.newPerDay}/日`, `${state.settings.newPerDay} new/day`)}`}`;
 
+  // In a session: today's progress ("8 / 22 today", every deck, as the daily limits
+  // count it). Practice ahead goes past today's share, so it counts its own cards.
   const total = state.done + state.queue.length;
-  $('session-progress-fill').style.width = `${total ? Math.round((state.done / total) * 100) : 100}%`;
-  $('session-progress-text').textContent = t(`${state.done} / ${total} 完了`, `${state.done} / ${total} done`);
+  const today = state.practiceAll ? null : todayProgress(plan());
+  const [done, of] = today ? [today.done, today.total] : [state.done, total];
+  $('session-progress-fill').style.width = `${of ? Math.round((done / of) * 100) : 100}%`;
+  $('session-progress-text').textContent = today ? todayText(today) : t(`${state.done} / ${total} 完了`, `${state.done} / ${total} done`);
   $('btn-restart-session').hidden = !state.done;
 }
 
@@ -437,6 +487,7 @@ function renderEmpty(stage) {
       <div class="done-state">
         <div class="done-icon">${icon('check')}</div>
         <div class="done-title">${empty ? t('カードデータがありません', 'No Kanji or Vocabulary Found') : t('本日の分が完了しました！', "Today's cards are done!")}</div>
+        ${summaryHtml()}
         <div class="done-sub">${sub}</div>
         <div class="done-actions">
           ${!empty && !state.practiceAll ? `<button type="button" data-action="cram-now" class="primary-pill-btn">${t('先取り練習を始める', 'Practice Ahead')}</button>` : ''}
@@ -444,6 +495,28 @@ function renderEmpty(stage) {
           <button type="button" data-action="open-map" class="tb-btn">${icon('map')}${t('マップを開く', 'Open Map')}</button>
         </div>
       </div>
+    </div>`;
+}
+
+// The end-of-session summary: cards, right the first time, Agains, new cards, the
+// milestones passed and the streak. Nothing before the session's first rating.
+function summaryHtml() {
+  const s = state.stats;
+  if (!s.cards) return '';
+  const pct = accuracy(s);
+  const items = [
+    [t('カード', 'Cards'), s.cards],
+    [t('初回で正解', 'Right first time'), `${s.firstTry} (${pct}%)`],
+    [t('もう一度', 'Again'), s.again],
+    [t('新規', 'New'), s.fresh],
+  ];
+  const streakLine = streakText();
+  const milestones = s.milestones.filter((m) => m.kind !== 'streak' || state.settings.showStreak);
+  return `<div class="session-summary">
+      <div class="summary-title">${t('このセッション', 'This session')}</div>
+      <div class="summary-grid">${items.map(([label, value]) => `<div class="summary-item"><span class="summary-num">${value}</span><span class="summary-label">${label}</span></div>`).join('')}</div>
+      ${milestones.length ? `<ul class="summary-milestones">${milestones.map((m) => `<li>${icon('check')}${escapeHtml(milestoneText(m))}</li>`).join('')}</ul>` : ''}
+      ${streakLine ? `<p class="summary-streak">${escapeHtml(streakLine)}</p>` : ''}
     </div>`;
 }
 
@@ -664,8 +737,17 @@ function flip() {
 function rate(quality) {
   const card = state.queue.shift();
   if (!card) return;
+  const first = !state.reviewed.has(card.id);
+  const wasNew = isNew(state.srs[keyOf(card)]);
+  const before = { ...milestoneCounts(state.srs), streak: streakNow().current };
   state.srs[keyOf(card)] = nextSm2(record(card), quality);
   saveSrs(state.srs, { source: 'drill' });
+  logDay(dayOf(Date.now()));
+  // Milestones passed by this rating: shown now, and listed in the session's summary.
+  const crossed = milestonesCrossed(before, { ...milestoneCounts(state.srs), streak: streakNow().current });
+  const shown = crossed.filter((m) => m.kind !== 'streak' || state.settings.showStreak);
+  if (shown.length) toast(shown.map(milestoneText).join(' · '));
+  state.stats = addRating(state.stats, { quality, first, wasNew, milestones: crossed });
   state.reviewed.add(card.id);
   // "Again" comes back two cards later in this session.
   if (quality === 1) state.queue.splice(Math.min(2, state.queue.length), 0, card);
@@ -704,6 +786,7 @@ document.querySelector('main').addEventListener('click', (e) => {
   if (action === 'home') return showView('home');
   if (action === 'cram-now') return refilter({ practiceAll: true }).then(() => showView('session'));
   if (action === 'open-map') return navigate('map');
+  if (action === 'spread') return applySettings({ reviewCap: Number(e.target.closest('[data-cap]').dataset.cap) });
 
   const deck = e.target.closest('[data-deck-type]')?.dataset.deckType;
   if (deck) return refilter({ deckType: deck });
@@ -788,6 +871,7 @@ function applySettings(patch) {
 }
 $('set-new-per-day').addEventListener('change', (e) => applySettings({ newPerDay: e.target.value }));
 $('set-review-cap').addEventListener('change', (e) => applySettings({ reviewCap: e.target.value === '' ? null : e.target.value }));
+$('set-show-streak').addEventListener('change', (e) => applySettings({ showStreak: e.target.checked }));
 
 $('btn-reset-srs').addEventListener('click', () => {
   if (!confirm(t('復習ドリルの学習履歴をすべてリセットしますか？', 'Reset all spaced-repetition review progress?'))) return;
