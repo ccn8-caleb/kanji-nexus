@@ -5,7 +5,7 @@
 // object (or nothing). They never touch the DOM or storage.
 
 import { LINK_TYPES } from './constants.js';
-import { extractKanji, labelOf, hasKana, toKatakana, toHiragana } from '../c8/web-core/util.js';
+import { extractKanji, labelOf } from '../c8/web-core/util.js';
 import { orderPair, linkKey } from './schema.js';
 
 // ---------------------------------------------------------------------------
@@ -144,36 +144,6 @@ export function rescanAll(doc, { createKanji = true } = {}) {
     linksAdded += autoLinkDerivatives(doc, key).length;
   }
   return { kanjiCreated, linksAdded };
-}
-
-// ---------------------------------------------------------------------------
-// Read-only analysis
-// ---------------------------------------------------------------------------
-// Guess on/kun readings for a kanji from the words attached to it.
-export function suggestReadings(graph, kid) {
-  const k = graph.kanji.get(kid);
-  if (!k) return { on: [], kun: [] };
-  const on = new Set();
-  const kun = new Set();
-  for (const wid of graph.children.get(kid) || []) {
-    const w = graph.words.get(wid);
-    if (!w?.reading) continue;
-    const chars = [...w.label];
-    if (hasKana(w.label) && chars[0] === k.label) {
-      kun.add(w.reading);
-    } else if (!hasKana(w.label) && chars.length === 2) {
-      const idx = chars.indexOf(k.label);
-      // Skip words a known reading already explains (対称 たいしょう with タイ saved).
-      const known = k.on.map(toHiragana);
-      if (known.some((r) => (idx === 0 ? w.reading.startsWith(r) : w.reading.endsWith(r)))) continue;
-      const half = Math.ceil(w.reading.length / 2);
-      const slice = idx === 0 ? w.reading.slice(0, half) : w.reading.slice(half);
-      if (slice) on.add(toKatakana(slice));
-    }
-  }
-  const bare = (r) => toHiragana(r).replace(/[.\-]/g, '');
-  const drop = (set, have) => [...set].filter((r) => !have.map(bare).includes(bare(r))).slice(0, 4);
-  return { on: drop(on, k.on), kun: drop(kun, k.kun) };
 }
 
 function moveKey(obj, from, to) {

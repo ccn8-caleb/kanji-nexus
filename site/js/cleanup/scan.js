@@ -4,13 +4,12 @@
 //
 // Groups (each item: { id, key, …suggestion }):
 //   sentences    word nodes that are really sentences → examples of the words they contain
-//   kanjiWords   one kanji read in katakana (借 シャク) → that kanji's on'yomi
+//   kanjiWords   one kanji read in katakana (借 シャク) → that kanji's on'yomi (a kanji it
+//                creates, or one with no readings, also gets all of KANJIDIC2's)
 //   readings     readings that don't fit the spelling → the part that fits / the dictionary's
 //   fill         empty readings / meanings / tags → from the dictionary (choice when ambiguous)
-//   kanjiReadings kanji with no readings → KANJIDIC2's readings (from the kanji breakdown
-//                data) or their words' readings, as a choice when both exist
+//   kanjiReadings kanji with no readings → all of KANJIDIC2's (from the kanji breakdown data)
 
-import { buildGraph } from '../core/graph.js';
 import * as ops from '../core/ops.js';
 import { extractKanji, labelOf, toHiragana } from '../c8/web-core/util.js';
 import { looksLikeSentence, wordsInSentence, addExample } from '../core/examples.js';
@@ -105,24 +104,25 @@ export async function scan(doc, { lookup, meaningText, tagsFor, kanjiInfo = null
     if (choices.length) groups.fill.push({ id: `f:${key}`, key, label, reading: w.reading, choices, choice: 0 });
   }
 
-  // 5. Kanji with no readings: KANJIDIC2's, and the readings of their words (as the
-  //    inspector suggests). Both are offered when both exist, KANJIDIC2's first: it is the
-  //    reference, while the words' on'yomi are guessed from half a reading.
-  const graph = buildGraph(doc);
-  const bare = (r) => toHiragana(r).replace(/[.\-]/g, '');
-  const same = (a, b) => a.length === b.length && a.every((r, i) => bare(r) === bare(b[i]));
-  const empty = Object.keys(doc.kanji).filter((ch) => !doc.kanji[ch].on.length && !doc.kanji[ch].kun.length);
-  const infos = await Promise.all(empty.map((ch) => (kanjiInfo ? kanjiInfo(ch).catch(() => undefined) : null)));
-  empty.forEach((ch, i) => {
-    const info = infos[i];
-    if (info === undefined) unchecked.kanji++;
-    const choices = [];
-    if (info?.o?.length || info?.k?.length) choices.push({ source: 'kanjidic', on: [...(info.o || [])], kun: [...(info.k || [])] });
-    const s = ops.suggestReadings(graph, `k:${ch}`);
-    if ((s.on.length || s.kun.length) && !(choices[0] && same(choices[0].on, s.on) && same(choices[0].kun, s.kun))) choices.push({ source: 'words', on: s.on, kun: s.kun });
-    // KANJIDIC2's readings are checked to apply; a guess from the words alone is not.
-    if (choices.length) groups.kanjiReadings.push({ id: `y:${ch}`, ch, choices, choice: 0, checked: choices[0].source === 'kanjidic' });
-  });
+  // 5. Kanji with no readings: every reading KANJIDIC2 lists (as a new kanji gets them,
+  //    core/kanji-fill.js). Guessing them from the map's words was dropped in 0.8.4: half
+  //    a two-kanji word's reading is too often the wrong half.
+  const isEmpty = (ch) => !doc.kanji[ch] || (!doc.kanji[ch].on.length && !doc.kanji[ch].kun.length);
+  const empty = Object.keys(doc.kanji).filter(isEmpty);
+  // The kanji 2. would create or merge into, if they have no readings: KANJIDIC2's too.
+  const fromWords = groups.kanjiWords.filter((it) => isEmpty(it.ch));
+  const chars = [...new Set([...empty, ...fromWords.map((it) => it.ch)])];
+  const infos = new Map(await Promise.all(chars.map(async (ch) => [ch, kanjiInfo ? await kanjiInfo(ch).catch(() => undefined) : null])));
+  const readingsOf = (info) => (info?.o?.length || info?.k?.length ? { on: [...(info.o || [])], kun: [...(info.k || [])] } : null);
+  for (const ch of chars) if (infos.get(ch) === undefined) unchecked.kanji++;
+  for (const ch of empty) {
+    const r = readingsOf(infos.get(ch));
+    if (r) groups.kanjiReadings.push({ id: `y:${ch}`, ch, ...r });
+  }
+  for (const it of fromWords) {
+    const r = readingsOf(infos.get(it.ch));
+    if (r) it.readings = r;
+  }
 
   return { groups, dictionary, kanjiData: Boolean(kanjiInfo), unchecked };
 }
@@ -144,7 +144,11 @@ export function apply(doc, result, selected) {
     if (!doc.words[it.key]) continue;
     if (!doc.kanji[it.ch]) ops.addKanji(doc, it.ch);
     const k = doc.kanji[it.ch];
-    if (!k.on.includes(it.on)) k.on.push(it.on);
+    if (it.readings && !k.on.length && !k.kun.length) {
+      k.on = [...it.readings.on];
+      k.kun = [...it.readings.kun];
+    }
+    if (!k.on.some((r) => toHiragana(r) === toHiragana(it.on))) k.on.push(it.on);
     if (!k.notes && it.meaning) k.notes = it.meaning;
     ops.deleteWord(doc, it.key);
     removed.push(it.key);
@@ -166,10 +170,9 @@ export function apply(doc, result, selected) {
   }
   for (const it of pick('kanjiReadings')) {
     const k = doc.kanji[it.ch];
-    const c = it.choices[it.choice] || it.choices[0];
-    if (!k || !c || k.on.length || k.kun.length) continue;
-    k.on = [...c.on];
-    k.kun = [...c.kun];
+    if (!k || k.on.length || k.kun.length) continue;
+    k.on = [...it.on];
+    k.kun = [...it.kun];
     counts.kanjiReadings++;
   }
   return { counts, removed };

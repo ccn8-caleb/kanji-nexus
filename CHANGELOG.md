@@ -7,6 +7,22 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
+## [0.8.4] — 2026-12-16 — Every reading for new kanji
+
+### Added
+
+- **New kanji get every reading KANJIDIC2 lists.** A kanji that comes in with no readings (added by hand, created with a word, imported from Anki into a new or the open map, made by the clean-up from a one-kanji word) is filled with all of KANJIDIC2's on and kun readings, as part of the edit that added it, so one Undo takes both back. Readings you typed or your deck brought are never replaced. Adding never waits: without the kanji data the kanji stays empty for the clean-up.
+- **The map's kanji panel offers KANJIDIC2's readings** a kanji doesn't have yet, as chips to add.
+
+### Changed
+
+- **Clean up this map takes kanji readings only from KANJIDIC2.** The guess from the map's words (half of a two-kanji word's reading) is gone from the clean-up and the kanji panel: it was too often wrong.
+
+### Fixed
+
+- **The drill no longer shows a kanji without readings when another map has them.** With all maps in the deck, a kanji in several maps came from the open map even when its copy there was empty; now the first copy with readings wins.
+- **A drill deck over other maps catches up** with edits made to them in another tab when you come back to it.
+
 ## [0.8.3] — 2026-12-16 — Kanji readings from KANJIDIC2
 
 ### Added

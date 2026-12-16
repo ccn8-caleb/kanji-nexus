@@ -4,6 +4,7 @@
 //   await store.load();                 // IndexedDB → (first run) migrate localStorage / starter
 //   store.doc / store.graph             // current map (graph is a cached, derived index)
 //   store.edit((doc) => ops.addWord(doc, '構造', {...}));   // undoable change
+//   store.amend((doc) => …)            // more of the last edit (same undo step)
 //   store.subscribe(({ reason }) => render());
 //     reasons: edit | field | layout | undo | redo | replace | switch | maps | external
 //
@@ -272,6 +273,13 @@ function createStore() {
     },
     edit(fn, reason = 'edit') {
       this.checkpoint();
+      const result = fn(doc);
+      this.commit(reason);
+      return result;
+    },
+    // A change that belongs to the last edit (KANJIDIC2 readings for the kanji it added,
+    // core/kanji-fill.js): no new undo step, so one Undo takes both back.
+    amend(fn, reason = 'edit') {
       const result = fn(doc);
       this.commit(reason);
       return result;

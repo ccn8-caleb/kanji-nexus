@@ -18,6 +18,7 @@ import { icon } from '../c8/web-core/icons.js';
 import { initShell, PAGES, registerDataAction, pluginContext } from '../c8/shell/hub.js';
 import plugins from '../sync/index.js';
 import { mountSharedAppPicker } from './concatn8-apps.js';
+import { watchNewKanji } from './kanji-fill.js';
 import { renderMapSwitcher, openManageMaps, openAnkiImport, downloadMap, downloadAllMaps } from './maps-ui.js';
 
 export { PAGES as APPS, registerDataAction, setSyncStatus, refreshDataPanel, openDataPanel } from '../c8/shell/hub.js';
@@ -235,6 +236,7 @@ export async function initPage(appId) {
   });
 
   const source = await store.load();
+  watchNewKanji(store); // new kanji with no readings get KANJIDIC2's (core/kanji-fill.js)
   window.KANJI_NEXUS = { ...(window.KANJI_NEXUS || {}), store }; // console/debugging handle
   renderMapSwitcher();
   registerDataAction({ id: 'anki', section: 'import', icon: 'fileUp', ja: 'Ankiデッキを読み込む（.apkg / テキスト）', en: 'Import Anki deck (.apkg / text)', run: ({ closePanel }) => (closePanel(), openAnkiImport()) });

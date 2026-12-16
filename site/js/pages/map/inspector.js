@@ -13,6 +13,8 @@ import { settle, getPos } from './layout.js';
 import { examplesHtml } from '../../core/examples.js';
 import { lookup, pickEntry, meaningText, tagsFor } from '../../c8/japanese/dict.js';
 import { BREAKDOWN_SLOT, RADICAL_LINKS_SLOT, fillBreakdown } from './breakdown.js';
+import { loadDetail } from '../../core/kanji-info.js';
+import { missingReadings } from '../../core/kanji-fill.js';
 
 const elPanel = document.getElementById('inspector-panel');
 const elBody = document.getElementById('inspector-body');
@@ -207,10 +209,7 @@ function bindField(ctx, el, apply) {
 function renderKanji(ctx, node, common) {
   const { store } = ctx;
   const graph = store.graph;
-  const hints = ops.suggestReadings(graph, node.id);
   const childIds = graph.children.get(node.id);
-  const hintChips = (list, attr) =>
-    list.length ? `<div class="chip-row">${list.map((h) => `<button type="button" class="hint-chip" ${attr}="${escapeHtml(h)}">＋ ${escapeHtml(h)}</button>`).join('')}</div>` : '';
 
   elBody.innerHTML = `
     <div class="field-group">
@@ -221,12 +220,12 @@ function renderKanji(ctx, node, common) {
       <div class="field-group">
         <label class="field-label">${t('音読み', 'Onyomi')}</label>
         <input type="text" id="insp-on" class="field-input" value="${escapeHtml(joinReadings(node.on))}">
-        ${hintChips(hints.on, 'data-add-on')}
+        <div class="chip-row" id="insp-on-hints" hidden></div>
       </div>
       <div class="field-group">
         <label class="field-label">${t('訓読み', 'Kunyomi')}</label>
         <input type="text" id="insp-kun" class="field-input" value="${escapeHtml(joinReadings(node.kun))}">
-        ${hintChips(hints.kun, 'data-add-kun')}
+        <div class="chip-row" id="insp-kun-hints" hidden></div>
       </div>
     </div>
     ${BREAKDOWN_SLOT}
@@ -266,9 +265,21 @@ function renderKanji(ctx, node, common) {
   bindField(ctx, elBody.querySelector('#insp-kun'), (doc, v) => (doc.kanji[node.key].kun = splitReadings(v)));
   bindField(ctx, elBody.querySelector('#insp-notes'), (doc, v) => (doc.kanji[node.key].notes = v));
 
+  // KANJIDIC2's readings this kanji doesn't have yet, one tap each (once its entry loads).
   const addHint = (field, value) => store.edit((doc) => doc.kanji[node.key][field].push(value));
-  elBody.querySelectorAll('[data-add-on]').forEach((b) => b.addEventListener('click', () => addHint('on', b.dataset.addOn)));
-  elBody.querySelectorAll('[data-add-kun]').forEach((b) => b.addEventListener('click', () => addHint('kun', b.dataset.addKun)));
+  loadDetail(node.label)
+    .then((info) => {
+      if (!elBody.querySelector('#insp-on-hints') || ctx.view.selectedId !== node.id) return;
+      const missing = missingReadings(store.doc.kanji[node.key], info);
+      for (const [field, list] of Object.entries(missing)) {
+        const row = elBody.querySelector(`#insp-${field}-hints`);
+        if (!row || !list.length) continue;
+        row.innerHTML = list.map((h) => `<button type="button" class="hint-chip" title="KANJIDIC2">＋ ${escapeHtml(h)}</button>`).join('');
+        row.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => addHint(field, list[i])));
+        row.hidden = false;
+      }
+    })
+    .catch(() => {}); // offline before it was loaded: no hints
 }
 
 function renderWord(ctx, node, common) {
