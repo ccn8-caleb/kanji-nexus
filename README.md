@@ -13,7 +13,7 @@
 <p align="center">
   <a href="CHANGELOG.md"><img alt="Version 0.6.9" src="https://img.shields.io/badge/version-0.6.9-2563eb"></a>
   <a href="https://github.com/ccn8-caleb/kanji-nexus/actions/workflows/static.yml"><img alt="CI" src="https://github.com/ccn8-caleb/kanji-nexus/actions/workflows/static.yml/badge.svg?branch=master"></a>
-  <a href="#tests-and-coverage"><img alt="Coverage 55%" src="https://img.shields.io/badge/coverage-55%25-f59e0b"></a>
+  <a href="#tests-and-coverage"><img alt="Coverage 95%" src="https://img.shields.io/badge/coverage-95%25-10b981"></a>
   <a href="#browsers-and-pwa"><img alt="PWA: installable, offline" src="https://img.shields.io/badge/PWA-installable%20%C2%B7%20offline-10b981"></a>
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-64748b"></a>
 </p>
@@ -36,7 +36,7 @@
 | | |
 | --- | --- |
 | **Version** | 0.7.0 (alpha), live at [kanjinexus.concatn8.com](https://kanjinexus.concatn8.com) |
-| **Tests** | 27 unit tests, plus Go tests for the build tool. Coverage of the 9 app modules they load: **59% of lines**, 79% of branches, 60% of functions. The pages themselves have no automated tests yet. [Details](#tests-and-coverage) |
+| **Tests** | 79 unit tests, plus Go tests for the build tool (52% of its statements). Coverage of the 10 app modules they load: **95% of lines**, 89% of branches, 95% of functions. The pages themselves have no automated tests yet. [Details](#tests-and-coverage) |
 | **Browsers** | Checked in Chrome on desktop. Others not checked yet. [Details](#browsers-and-pwa) |
 | **PWA** | Installable, and every page works offline after one visit |
 | **Your data** | Stays in your browser. Optional sync to a hidden folder in your own Google Drive |
@@ -221,21 +221,21 @@ node --test --experimental-test-coverage \
   --test-coverage-exclude='tests/**' --test-coverage-exclude='site/js/c8/**' tests/*.test.mjs
 ```
 
-The tests cover the pure modules (`schema`, `graph`, `ops`, `srs` with the daily plan and forecast, `examples`, `kanji-info`, `anki-parse`), the breakdown's HTML (`breakdown-view`) and progress storage, with a small DOM stub (`tests/dom-stub.mjs`), and check that `site/data` is in canonical form. Coverage on 2026-12-08:
+The tests cover the pure modules (`schema` with the v1 migration, `graph` with clusters, `ops`, `srs` with the daily plan and forecast, `examples`, `kanji-info`, `anki-parse` from text exports to the doc, `version`), the breakdown's HTML (`breakdown-view`) and progress storage, with a small DOM stub (`tests/dom-stub.mjs`), and check that `site/data` is in canonical form. Coverage on 2026-12-16:
 
 | Module | Lines | Branches | Functions |
 | --- | ---: | ---: | ---: |
-| `core/schema.js` | 79% | 80% | 97% |
+| `core/schema.js` | 100% | 91% | 100% |
 | `core/constants.js` | 93% | 75% | 100% |
-| `core/graph.js` | 75% | 91% | 50% |
-| `core/ops.js` | 73% | 73% | 72% |
-| `core/kanji-info.js` | 81% | 97% | 67% |
+| `core/graph.js` | 100% | 97% | 100% |
+| `core/ops.js` | 100% | 96% | 100% |
+| `core/kanji-info.js` | 80% | 98% | 73% |
 | `core/breakdown-view.js` | 92% | 79% | 90% |
 | `core/srs.js` | 93% | 79% | 85% |
-| `core/version.js` | 84% | 100% | 0% |
-| `core/examples.js` | 35% | 80% | 11% |
-| `import/anki-parse.js` | 29% | 50% | 25% |
-| **All 10** | **67%** | **82%** | **70%** |
+| `core/version.js` | 100% | 50% | 100% |
+| `core/examples.js` | 100% | 99% | 100% |
+| `import/anki-parse.js` | 99% | 85% | 100% |
+| **All 10** | **95%** | **89%** | **95%** |
 
 The pages, the store, sync and the map canvas (25 more modules) aren't unit-tested. The shared modules in `site/js/c8/` are tested in concatn8-modules. Add a test with every change to the modules above.
 
