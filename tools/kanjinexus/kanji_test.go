@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -166,3 +167,34 @@ func TestBuildRefusesTooLittleData(t *testing.T) {
 }
 
 func jsonMarshal(v any) ([]byte, error) { return json.Marshal(v) }
+
+func TestReadKanjidicReadings(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "kanjidic.json")
+	body := `{"version":"t","dictDate":"d","characters":[
+	  {"literal":"語","radicals":[{"type":"classical","value":149}],"misc":{"strokeCounts":[14],"grade":2},
+	   "readingMeaning":{"groups":[{"readings":[{"type":"pinyin","value":"yu3"},{"type":"ja_on","value":"ゴ"},{"type":"ja_kun","value":"かた.る"},{"type":"ja_kun","value":"かた.らう"},{"type":"ja_kun","value":"かた.る"}],
+	     "meanings":[{"lang":"en","value":"word"},{"lang":"fr","value":"mot"}]}]}},
+	  {"literal":"丶","radicals":[{"type":"classical","value":3}],"misc":{"strokeCounts":[1]}}]}`
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	details, version, err := readKanjidic(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if version != "t (d)" {
+		t.Errorf("version = %q", version)
+	}
+	go_ := details["語"]
+	if go_ == nil || !slices.Equal(go_.O, []string{"ゴ"}) || !slices.Equal(go_.K, []string{"かた.る", "かた.らう"}) || !slices.Equal(go_.M, []string{"word"}) {
+		t.Fatalf("語 = %+v, want on ゴ, kun かた.る かた.らう (once each), meaning word", go_)
+	}
+	raw, _ := json.Marshal(details["丶"])
+	if string(raw) != `{"r":3,"s":1}` {
+		t.Errorf("丶 = %s: a kanji without readings writes no o or k", raw)
+	}
+	raw, _ = json.Marshal(go_)
+	if !strings.Contains(string(raw), `"o":["ゴ"],"k":["かた.る","かた.らう"]`) {
+		t.Errorf("語 = %s, want o and k", raw)
+	}
+}

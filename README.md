@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img alt="Version 0.8.2" src="https://img.shields.io/badge/version-0.8.2-2563eb"></a>
+  <a href="CHANGELOG.md"><img alt="Version 0.8.3" src="https://img.shields.io/badge/version-0.8.3-2563eb"></a>
   <a href="https://github.com/ccn8-caleb/kanji-nexus/actions/workflows/static.yml"><img alt="CI" src="https://github.com/ccn8-caleb/kanji-nexus/actions/workflows/static.yml/badge.svg?branch=master"></a>
   <a href="#tests-and-coverage"><img alt="Coverage 97%" src="https://img.shields.io/badge/coverage-97%25-10b981"></a>
   <a href="#browsers-and-pwa"><img alt="PWA: installable, offline" src="https://img.shields.io/badge/PWA-installable%20%C2%B7%20offline-10b981"></a>
@@ -35,8 +35,8 @@
 
 | | |
 | --- | --- |
-| **Version** | 0.8.2 (alpha). The live app at [kanjinexus.concatn8.com](https://kanjinexus.concatn8.com) updates when a release reaches `master`. |
-| **Tests** | 105 unit tests, plus Go tests for the build tool (52% of its statements). Coverage of the 13 app modules they load: **97% of lines**, 91% of branches, 97% of functions. The pages are exercised by the browser tests. [Details](#tests-and-coverage) |
+| **Version** | 0.8.3 (alpha). The live app at [kanjinexus.concatn8.com](https://kanjinexus.concatn8.com) updates when a release reaches `master`. |
+| **Tests** | 112 unit tests, plus Go tests for the build tool (53% of its statements). Coverage of the 14 app modules they load: **97% of lines**, 90% of branches, 97% of functions. The pages are exercised by the browser tests. [Details](#tests-and-coverage) |
 | **Browsers** | Tested automatically in Chrome, Edge, Chromium, Firefox and WebKit, at desktop and phone sizes. Real Safari and real phones not checked yet. [Details](#browsers-and-pwa) |
 | **PWA** | Installable, and every page works offline after one visit |
 | **Your data** | Stays in your browser. Optional sync to a hidden folder in your own Google Drive |
@@ -85,7 +85,7 @@ Kanji Nexus turns your vocabulary notebook into a connected map. Each kanji is a
 * **Several maps.** Each map is a separate graph with its own layout and undo history: one for a textbook, one for a JLPT level, one imported from Anki. Switch from the map name next to the logo; **Manage maps…** renames, duplicates, downloads and deletes them.
 * **Import Anki decks** from the same menu: `.apkg` / `.colpkg` (Anki 2.0, 2.1 and the newer zstd format) or a “Notes in Plain Text” / CSV / TSV export. The importer guesses the word, reading and meaning fields (you can change them), previews the result, understands furigana syntax (`日本[にほん]`) and kanji decks (on/kun), and can bring your Anki review progress into the drill. Import into a new map or add to the open one. The file is read on your device and never uploaded. The SQLite reader ([sql.js](https://github.com/sql-js/sql.js), MIT) and Zstandard decoder ([fzstd](https://github.com/101arrowz/fzstd), MIT) are vendored in `site/js/import/vendor/` and load only when you import.
 * **Example sentences** come along too: each word gets the example from its note (Kaishi, Core and similar decks are recognised), and notes that are only a sentence become examples of the words they contain rather than map nodes.
-* **Clean up this map** (map menu) checks a map and suggests fixes you can tick and apply in one undoable step: sentences stored as words, one-kanji words read in katakana, readings that don't fit the spelling, and empty readings/meanings filled from the dictionary.
+* **Clean up this map** (map menu) checks a map and suggests fixes you can tick and apply in one undoable step: sentences stored as words, one-kanji words read in katakana, readings that don't fit the spelling, empty readings/meanings filled from the dictionary, and readings for kanji that have none. A kanji's readings come from KANJIDIC2 (in the kanji breakdown data), ticked to apply, and as a second choice from the readings of the map's words that use it (a guess, so not ticked); where both exist you pick one. When the dictionary or the kanji data isn't installed, or can't be reached offline, the dialog says what it couldn't check.
 * **Drill progress is shared by spelling**, so a word in several maps is one card. The drill can run on this map or on all maps.
 
 ### Drill sessions
@@ -124,7 +124,7 @@ Opening a kanji shows what it's made of, in Japanese or English:
 * **部首を調べる / 部品を調べる (look up the radical or a component):** below the dictionary links, the same kind of links for the radical: its 漢字辞典オンライン page (every kanji filed under it), its Japanese and English Wikipedia articles (水部, Radical 85) and the Wiktionary entry for its shape in this kanji (氵). Choosing a component switches them to that component: another radical (語's 口) gets the same set for that radical, a component that is a kanji (語's 五) gets the kanji dictionaries and Wiktionary, and anything else Wiktionary (个 by the shape it stands for, 𠆢). Choosing nothing, or the radical, shows the radical's. The 漢字辞典オンライン page ids are in `radicals.json` (`jitenon`); the other links follow from the radical.
 * **Kanji pop-up:** on Stats & Index and in the SRS drill, clicking a kanji opens its details in a window over the page (a bottom sheet on phones), so you don't lose your place: the readings and notes saved in the map, its compounds, this breakdown and the dictionary and radical links. It's view-only; **Open in Map** goes to the map to edit. A kanji from a component's family replaces it (with Back), and a compound opens the map at that word. In Stats & Index that's any kanji card, Top Kanji Hubs row, kanji chip on a word card, or kanji in つながり; each kanji card's **Map** pill still goes straight to the map. In the drill it's the kanji of the word, and under **Details** the Constituent Kanji chips and a component card's kanji (Details closes first), **only after the reveal**: opening one never flips or advances the card, and while it's open the keyboard can't rate it, so only a rating moves the drill on. Offline, the breakdown shows for kanji whose details were loaded before (the drill loads those of its next 20 cards ahead); for the rest it says it isn't available offline.
 * **Stats & Index → つながり (Connections) → 部品** lists every component that two or more kanji in the open map share, most shared first (single strokes like 一 and 丨 are left out). Search finds a component by its shape (氵), name (さんずい), meaning (water) or one of its kanji, and the kana bar filters by its name. The same tab's クラスター view is the former Clusters tab.
-* **Where the data comes from:** at deploy time `kanjinexus kanji build` combines KANJIDIC2 (radical, strokes, grade, frequency, meanings), KRADFILE/RADKFILE (components) and KanjiVG (which element is the radical, its shape and position) into small files under `site/kanji/` (built only, not committed). The names are Kanji Nexus's own table, `tools/kanjinexus/radicals.json`: 214 radicals with Japanese names, English meanings, the names of their variant shapes (氵 さんずい) and of their usual shape by position (言 on the left: ごんべん), plus names for two KRADFILE stand-ins that are shown as they are (个 for ひとやね, 乞 for the top of 毎 and 気), because the exact shapes are rare characters many fonts lack; their `shape` (𠆢, 𠂉) is what the lookup links use. The build checks it and copies it to `site/kanji/radicals.json`.
+* **Where the data comes from:** at deploy time `kanjinexus kanji build` combines KANJIDIC2 (radical, strokes, grade, frequency, meanings, on and kun readings), KRADFILE/RADKFILE (components) and KanjiVG (which element is the radical, its shape and position) into small files under `site/kanji/` (built only, not committed). The readings add about 60% to the detail files (one file per block of 256 code points, about 24 KB at most, 6 KB compressed), and the app only fetches the files of the kanji it shows. The names are Kanji Nexus's own table, `tools/kanjinexus/radicals.json`: 214 radicals with Japanese names, English meanings, the names of their variant shapes (氵 さんずい) and of their usual shape by position (言 on the left: ごんべん), plus names for two KRADFILE stand-ins that are shown as they are (个 for ひとやね, 乞 for the top of 毎 and 気), because the exact shapes are rare characters many fonts lack; their `shape` (𠆢, 𠂉) is what the lookup links use. The build checks it and copies it to `site/kanji/radicals.json`.
 * **Limits:** the radical follows KANJIDIC2's classical (Kangxi) radical, which a few Japanese dictionaries file differently. Shape and position come from KanjiVG, which covers about 6,400 of the 10,400 kanji; the rest are named by the radical alone. Components are KRADFILE's flat list, not a tree: 語 has 五 and 口, not 吾.
 * **Local development:** without `site/kanji/` the section doesn't appear (and the browser console shows the missing files). Run `tools/kanji-data.sh` to build it: it downloads the latest [jmdict-simplified](https://github.com/scriptin/jmdict-simplified/releases) and [KanjiVG](https://github.com/KanjiVG/kanjivg/releases) releases with `gh` and runs `kanjinexus kanji build`. CI uses the same script for the deploy and the browser tests.
 
@@ -231,13 +231,13 @@ node --test --experimental-test-coverage \
   --test-coverage-exclude='tests/**' --test-coverage-exclude='site/js/c8/**' tests/*.test.mjs
 ```
 
-The tests cover the pure modules (`schema` with the v1 migration, `graph` with clusters, `ops`, `srs` with the daily plan, today's progress, the forecast and change notifications, `decks`, `progress` (streaks, milestones, the session summary and the backlog), `drill-sync` (what Drive sync carries and its merges), `examples`, `kanji-info`, `anki-parse` from text exports to the doc, `version`), the breakdown's HTML (`breakdown-view`) and progress storage, with a small DOM stub (`tests/dom-stub.mjs`), and check that `site/data` is in canonical form. Coverage on 2026-12-16 (0.8.1):
+The tests cover the pure modules (`schema` with the v1 migration, `graph` with clusters, `ops`, `srs` with the daily plan, today's progress, the forecast and change notifications, `decks`, `progress` (streaks, milestones, the session summary and the backlog), `drill-sync` (what Drive sync carries and its merges), `examples`, `kanji-info`, `anki-parse` from text exports to the doc, the map clean-up's `scan` (its suggestions, where kanji readings come from, what it couldn't check, and its fixes), `version`), the breakdown's HTML (`breakdown-view`) and progress storage, with a small DOM stub (`tests/dom-stub.mjs`), and check that `site/data` is in canonical form. Coverage on 2026-12-16 (0.8.3):
 
 | Module | Lines | Branches | Functions |
 | --- | ---: | ---: | ---: |
 | `core/schema.js` | 100% | 91% | 100% |
 | `core/constants.js` | 93% | 75% | 100% |
-| `core/graph.js` | 100% | 97% | 100% |
+| `core/graph.js` | 100% | 95% | 100% |
 | `core/ops.js` | 100% | 96% | 100% |
 | `core/kanji-info.js` | 82% | 97% | 78% |
 | `core/breakdown-view.js` | 92% | 79% | 90% |
@@ -248,9 +248,10 @@ The tests cover the pure modules (`schema` with the v1 migration, `graph` with c
 | `core/version.js` | 100% | 50% | 100% |
 | `core/examples.js` | 100% | 99% | 100% |
 | `import/anki-parse.js` | 99% | 85% | 100% |
-| **All 13** | **97%** | **91%** | **97%** |
+| `cleanup/scan.js` | 100% | 83% | 93% |
+| **All 14** | **97%** | **90%** | **97%** |
 
-The pages, the store, sync and the map canvas (25 more modules) aren't unit-tested. The shared modules in `site/js/c8/` are tested in concatn8-modules. Add a test with every change to the modules above.
+The pages, the store, sync and the map canvas (24 more modules) aren't unit-tested. The shared modules in `site/js/c8/` are tested in concatn8-modules. Add a test with every change to the modules above.
 
 ### Data format
 

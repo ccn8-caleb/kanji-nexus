@@ -6,7 +6,7 @@ package main
 //
 // Sources (all downloaded by CI, none committed):
 //   - KANJIDIC2 (jmdict-simplified JSON, English): classical radical number (部首), stroke
-//     count, grade, frequency and English meanings.
+//     count, grade, frequency, English meanings, and the on and kun readings.
 //   - KRADFILE / RADKFILE (jmdict-simplified JSON): every component of a kanji, and each
 //     component's stroke count.
 //   - KanjiVG (kanjivg-YYYYMMDD.xml): which element of a kanji is its radical, in the
@@ -24,10 +24,13 @@ package main
 //	                  that is itself a kanji and has no radical name in the app, its meaning
 //	<hex>.json        details per block of 256 code points (語 U+8A9E → 8a.json):
 //	                  { "語": { "r": 149, "f": "言", "p": "left", "s": 14, "g": 2, "q": 301,
-//	                            "m": ["word", "speech", "language"] } }
+//	                            "m": ["word", "speech", "language"],
+//	                            "o": ["ゴ"], "k": ["かた.る", "かた.らう"] } }
 //	                  r = classical radical (1–214), f/p = the radical's shape and position
 //	                  in this kanji (KanjiVG; absent when unknown; p "" = the whole kanji),
-//	                  s = strokes, g = grade, q = frequency rank, m = meanings
+//	                  s = strokes, g = grade, q = frequency rank, m = meanings,
+//	                  o = on readings (katakana), k = kun readings (hiragana, "." before the
+//	                  okurigana, "-" for a prefix or suffix form), as KANJIDIC2 lists them
 //	meta.json         sources and counts, and files: the detail files written ("4e.json", …)
 //
 //	radicals.json     the 部首 table (tools/kanjinexus/radicals.json), for the app's names
@@ -169,6 +172,10 @@ type kdChar struct {
 	} `json:"misc"`
 	ReadingMeaning *struct {
 		Groups []struct {
+			Readings []struct {
+				Type  string `json:"type"`
+				Value string `json:"value"`
+			} `json:"readings"`
 			Meanings []struct {
 				Lang  string `json:"lang"`
 				Value string `json:"value"`
@@ -185,6 +192,8 @@ type kanjiDetail struct {
 	G int      `json:"g,omitempty"`
 	Q int      `json:"q,omitempty"`
 	M []string `json:"m,omitempty"`
+	O []string `json:"o,omitempty"`
+	K []string `json:"k,omitempty"`
 }
 
 func readKanjidic(path string) (map[string]*kanjiDetail, string, error) {
@@ -222,6 +231,14 @@ func readKanjidic(path string) (map[string]*kanjiDetail, string, error) {
 		}
 		if c.ReadingMeaning != nil {
 			for _, g := range c.ReadingMeaning.Groups {
+				for _, r := range g.Readings {
+					switch {
+					case r.Type == "ja_on" && !slices.Contains(d.O, r.Value):
+						d.O = append(d.O, r.Value)
+					case r.Type == "ja_kun" && !slices.Contains(d.K, r.Value):
+						d.K = append(d.K, r.Value)
+					}
+				}
 				for _, m := range g.Meanings {
 					if (m.Lang == "" || m.Lang == "en") && len(d.M) < maxKanjiMeanings {
 						d.M = append(d.M, m.Value)
@@ -381,12 +398,13 @@ func (t *radicalTable) radicalShape(r int, kanji string, cands []vgRadical) (sha
 // ---- build ----
 
 // Floors for the sources: well below today's counts (10k kanji, 12k decompositions, 6.7k
-// KanjiVG kanji), so a truncated or reshaped download fails the build instead of
-// shipping an empty breakdown.
+// KanjiVG kanji, and nearly every kanji has a reading), so a truncated or reshaped download fails
+// the build instead of shipping an empty breakdown.
 const (
 	minKanji  = 6000
 	minParts  = 6000
 	minShaped = 4000
+	minRead   = 5000
 )
 
 func kanjiBuild(kanjidicPath, kradPath, radkPath, kanjivgPath, outDir string) error {
@@ -457,9 +475,15 @@ func kanjiBuild(kanjidicPath, kradPath, radkPath, kanjivgPath, outDir string) er
 		components[s] = entry
 	}
 
-	if len(details) < minKanji || len(parts) < minParts || shaped < minShaped {
-		return fmt.Errorf("kanji build: too little data (%d kanji, %d with components, %d with radical shape; want at least %d, %d, %d): check the downloads",
-			len(details), len(parts), shaped, minKanji, minParts, minShaped)
+	read := 0
+	for _, d := range details {
+		if len(d.O) > 0 || len(d.K) > 0 {
+			read++
+		}
+	}
+	if len(details) < minKanji || len(parts) < minParts || shaped < minShaped || read < minRead {
+		return fmt.Errorf("kanji build: too little data (%d kanji, %d with components, %d with radical shape, %d with readings; want at least %d, %d, %d, %d): check the downloads",
+			len(details), len(parts), shaped, read, minKanji, minParts, minShaped, minRead)
 	}
 	for s, n := range used {
 		if n == 0 {
@@ -501,6 +525,7 @@ func kanjiBuild(kanjidicPath, kradPath, radkPath, kanjivgPath, outDir string) er
 		"source":     "KANJIDIC2 " + version + ", KRADFILE/RADKFILE (jmdict-simplified), KanjiVG",
 		"kanji":      len(details),
 		"shaped":     shaped,
+		"readings":   read,
 		"parts":      len(parts),
 		"components": len(components),
 		"shards":     len(shards),
@@ -512,7 +537,7 @@ func kanjiBuild(kanjidicPath, kradPath, radkPath, kanjivgPath, outDir string) er
 	if err := writeJSON(filepath.Join(outDir, "meta.json"), meta); err != nil {
 		return err
 	}
-	fmt.Printf("kanji: %d kanji (%d with radical shape) · %d with components (%d distinct) · %d shards\n",
-		len(details), shaped, len(parts), len(components), len(shards))
+	fmt.Printf("kanji: %d kanji (%d with radical shape, %d with readings) · %d with components (%d distinct) · %d shards\n",
+		len(details), shaped, read, len(parts), len(components), len(shards))
 	return nil
 }

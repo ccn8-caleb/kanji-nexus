@@ -8,6 +8,7 @@ import { escapeHtml, labelOf } from '../c8/web-core/util.js';
 import { icon } from '../c8/web-core/icons.js';
 import { toast, openModal, closeModal } from '../c8/web-core/ui.js';
 import { lookup, meaningText, tagsFor } from '../c8/japanese/dict.js';
+import { loadBasics, loadDetail } from '../core/kanji-info.js';
 import { scan, apply } from './scan.js';
 
 const ID = 'cleanup-dialog';
@@ -59,10 +60,23 @@ const GROUPS = [
   },
   {
     id: 'kanjiReadings',
-    on: false, // guesses: opt in
-    title: () => t('読みのない漢字（語の読みから推定）', 'Kanji without readings (guessed from their words)'),
-    note: () => t('語の読みからの推定です。確認してから選んでください。', "Guessed from the words' readings — check before applying."),
-    row: (it) => `<span class="jp">${escapeHtml(it.ch)}</span> → ${[it.on.join('・'), it.kun.join('・')].filter(Boolean).map(escapeHtml).join(' ／ ')}`,
+    on: false, // only KANJIDIC2's readings are checked to start with (item.checked)
+    title: () => t('読みのない漢字', 'Kanji without readings'),
+    note: () =>
+      t(
+        'KANJIDIC2 の読みは選択済みです。語の読みからの推定は確認してから選んでください。両方ある漢字は切り替えられます。',
+        "KANJIDIC2's readings are ticked. Readings guessed from the map's words aren't, so check them first. Where there are both, you can switch."
+      ),
+    row: (it) => {
+      const SOURCE = { kanjidic: () => 'KANJIDIC2', words: () => t('語から推定', 'guessed from words') };
+      const describe = (x) => [x.on.join('・'), x.kun.join('・')].filter(Boolean).join(' ／ ');
+      const c = it.choices[it.choice];
+      const pickHtml =
+        it.choices.length > 1
+          ? `<select class="field-select compact" data-choice="${escapeHtml(it.id)}">${it.choices.map((x, i) => `<option value="${i}"${i === it.choice ? ' selected' : ''}>${escapeHtml(`${SOURCE[x.source]()}: ${describe(x)}`.slice(0, 100))}</option>`).join('')}</select>`
+          : `<span class="jp">${escapeHtml(describe(c))}</span> <span class="muted">${escapeHtml(SOURCE[c.source]())}</span>`;
+      return `<span class="jp">${escapeHtml(it.ch)}</span> → ${pickHtml}`;
+    },
   },
 ];
 
@@ -80,13 +94,18 @@ export async function openCleanup() {
   render(t('確認しています…', 'Checking the map…'));
   openModal(ID);
   try {
+    // KANJIDIC2's readings come with the kanji breakdown data: none when it isn't
+    // installed; when it can't be reached (offline), each kanji counts as unchecked.
+    const basics = await loadBasics().catch(() => undefined);
+    const kanjiInfo = basics === null ? null : basics ? loadDetail : () => Promise.reject(new Error('kanji data unreachable'));
     result = await scan(JSON.parse(JSON.stringify(store.doc)), {
       lookup,
       meaningText,
       tagsFor,
+      kanjiInfo,
       onProgress: (i, n) => n && setStatus(t(`辞書で確認中… ${i}/${n}`, `Looking up the dictionary… ${i}/${n}`)),
     });
-    selected = new Set(GROUPS.filter((g) => g.on).flatMap((g) => result.groups[g.id].map((it) => it.id)));
+    selected = new Set(GROUPS.flatMap((g) => result.groups[g.id].filter((it) => g.on || it.checked).map((it) => it.id)));
     render();
   } catch (err) {
     console.error('[cleanup] scan failed', err);
@@ -113,7 +132,7 @@ function render(status) {
       const items = result.groups[g.id];
       const n = items.filter((it) => selected.has(it.id)).length;
       const all = n === items.length;
-      return `<details class="cleanup-group"${g.on ? ' open' : ''}>
+      return `<details class="cleanup-group"${g.on || n ? ' open' : ''}>
         <summary><label class="anki-check"><input type="checkbox" data-group="${g.id}"${all ? ' checked' : ''}${n && !all ? ' data-mixed' : ''}> <strong>${g.title()}</strong></label> <span class="menu-count">${n} / ${items.length}</span></summary>
         <p class="panel-note">${g.note()}</p>
         <ul class="cleanup-list">${items
@@ -125,13 +144,25 @@ function render(status) {
     .join('');
   const count = selected.size;
   el.innerHTML = `<div class="modal-card wide anki-card">${title}
-    ${result.dictionary ? '' : `<p class="form-status" data-kind="error">${t('辞書を利用できないため、辞書を使う提案は含まれていません。', "The dictionary isn't available, so suggestions that need it are missing.")}</p>`}
+    ${missingHtml()}
     ${total ? body : `<p class="panel-note">${t(`「${escapeHtml(store.currentMap?.name || '')}」に整理が必要な項目はありません。`, `Nothing to clean up in “${escapeHtml(store.currentMap?.name || '')}”.`)}</p>`}
     <div class="modal-actions">
       <button type="button" class="tb-btn" data-close-modal="${ID}">${t('閉じる', 'Close')}</button>
       ${total ? `<button type="button" class="tb-btn primary" data-apply${count ? '' : ' disabled'}>${icon('check')}${t(`${count} 件を適用`, `Apply ${count}`)}</button>` : ''}
     </div></div>`;
   el.querySelectorAll('[data-mixed]').forEach((x) => (x.indeterminate = true));
+}
+
+// What the check couldn't look at, so an empty or short list isn't taken for "nothing to do".
+function missingHtml() {
+  const { dictionary, kanjiData, unchecked } = result;
+  const lines = [
+    !dictionary && t('辞書が入っていないため、語の読み・意味を辞書から補う提案はありません。', "The dictionary isn't installed, so there are no suggestions from it for words' readings and meanings."),
+    dictionary && unchecked.words && t(`${unchecked.words} 語は辞書に接続できず確認できませんでした（オフライン？）。オンラインでもう一度確認してください。`, `${unchecked.words} words couldn't be looked up because the dictionary couldn't be reached (offline?). Run the check again when you're online.`),
+    !kanjiData && t('漢字データが入っていないため、漢字の読みは語からの推定だけです。', "The kanji data isn't installed, so kanji readings can only be guessed from their words."),
+    kanjiData && unchecked.kanji && t(`${unchecked.kanji} 字は漢字データに接続できず、KANJIDIC2 の読みを確認できませんでした（オフライン？）。`, `${unchecked.kanji} kanji couldn't get KANJIDIC2's readings because the kanji data couldn't be reached (offline?).`),
+  ].filter(Boolean);
+  return lines.map((line) => `<p class="form-status" data-kind="error">${line}</p>`).join('');
 }
 
 function onChange(e) {
@@ -142,7 +173,7 @@ function onChange(e) {
   } else if (x.dataset.item) {
     x.checked ? selected.add(x.dataset.item) : selected.delete(x.dataset.item);
   } else if (x.dataset.choice) {
-    const it = result.groups.fill.find((i) => i.id === x.dataset.choice);
+    const it = [...result.groups.fill, ...result.groups.kanjiReadings].find((i) => i.id === x.dataset.choice);
     if (it) it.choice = Number(x.value);
     return;
   } else return;
