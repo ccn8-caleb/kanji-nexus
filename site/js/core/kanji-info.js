@@ -106,6 +106,34 @@ export function componentIndex(parts, components, labels, { minStrokes = 2 } = {
   return idx;
 }
 
+// Components that two or more of `labels` (a map's kanji) share: the drill's component
+// cards (decision 001). [{ ch, kanji: [labels] }], most shared first, then by code point.
+// A kanji that is the component itself (門 among 門's parts) doesn't count toward it.
+export function sharedComponents(parts, components, labels, { min = 2, minStrokes = 2 } = {}) {
+  const out = [];
+  for (const [ch, ks] of componentIndex(parts, components, new Set(labels), { minStrokes })) {
+    const kanji = ks.filter((k) => k !== ch);
+    if (kanji.length >= min) out.push({ ch, kanji });
+  }
+  return out.sort((a, b) => b.kanji.length - a.kanji.length || (a.ch < b.ch ? -1 : a.ch > b.ch ? 1 : 0));
+}
+
+// A component card's id and what it shows: front the shape (drawn with glyph()), back its
+// name, meaning, radical number if it is one, strokes and the kanji containing it.
+export const COMPONENT_PREFIX = 'c:';
+export function componentCard(table, components, { ch, kanji }) {
+  const info = componentInfo(table, components, ch);
+  return { id: COMPONENT_PREFIX + ch, kind: 'component', ch, label: glyph(table, ch), name: info.ja || '', meaning: info.en || '', n: info.n, strokes: info.strokes, kanji: [...kanji] };
+}
+
+// The 部首 line on a kanji card's back: shape to draw, name, meaning, radical number and
+// where it sits ({ ja, en } from POSITIONS, null if unknown). null without an entry.
+export function radicalLine(table, detail) {
+  const rad = radicalInfo(table, detail);
+  if (!rad) return null;
+  return { shape: glyph(table, rad.shape), ja: rad.ja, en: rad.en, n: rad.n, pos: rad.pos !== null ? POSITIONS[rad.pos] || null : null };
+}
+
 // Pages about a radical, for the inspector's "look up the radical" links (styled like
 // the dictionary links): its 漢字辞典オンライン page (every kanji filed under it), the
 // Japanese and English Wikipedia articles, and the Wiktionary entry for the shape it

@@ -60,8 +60,8 @@ test('a cluster is every kanji and word joined to the chosen kanji', () => {
 
 test("a component's family is the kanji that contain it and their words", () => {
   const g = sample();
-  assert.deepEqual([...familyIds([g], parts, '門')].sort(), ['k:閉', 'k:開', 'k:門', 'w:開門', 'w:開閉'].sort());
-  assert.deepEqual([...familyIds([g], parts, '木')].sort(), ['k:校', 'w:学校']);
+  assert.deepEqual([...familyIds([g], parts, '門')].sort(), ['c:門', 'k:閉', 'k:開', 'k:門', 'w:開門', 'w:開閉'].sort());
+  assert.deepEqual([...familyIds([g], parts, '木')].sort(), ['c:木', 'k:校', 'w:学校']);
   assert.equal(familyIds([g], null, '門').size, 0); // no breakdown data: nothing, not everything
   assert.deepEqual(deckContext(DEFAULT_FILTERS, [g], parts), { cluster: null, family: null });
 });
@@ -85,6 +85,25 @@ test('a deck takes the cards its filters pick', () => {
   assert.deepEqual(pick({ status: 'due' }, records), ['w:学校']);
   assert.deepEqual(pick({ status: 'due', direction: 'reading-to-kanji' }, records), ['w:開閉']);
   assert.equal(pick({ status: 'new' }, records).length, 9);
+});
+
+test('component cards: their own kind, Kanji → Reading only, in clusters and families', () => {
+  const g = sample();
+  const gate = { id: 'c:門', kind: 'component', label: '門', kanji: ['開', '閉'], tags: [] };
+  const tree = { id: 'c:木', kind: 'component', label: '木', kanji: ['校', '山'], tags: [] };
+  const cards = [...cardsOf(g), gate, tree];
+  const pick = (raw) => {
+    const f = cleanFilters(raw);
+    const ctx = { ...deckContext(f, [g], parts), records: {}, now: NOW };
+    return cards.filter((c) => inDeck(c, f, ctx)).map((c) => c.id).sort();
+  };
+  assert.deepEqual(pick({ deckType: 'component' }), ['c:木', 'c:門']);
+  assert.equal(pick({}).length, 12); // "All" includes them
+  assert.ok(!pick({ direction: 'reading-to-kanji' }).some((id) => id.startsWith('c:')));
+  assert.deepEqual(pick({ deckType: 'component', cluster: 'k:閉' }), ['c:門']); // two of its kanji are in the cluster
+  assert.deepEqual(pick({ deckType: 'component', component: '木' }), ['c:木']);
+  assert.deepEqual(pick({ deckType: 'component', tags: ['suru'] }), []); // components have no tags
+  assert.equal(cleanFilters({ deckType: 'component' }).deckType, 'component');
 });
 
 test('saved decks: checked, added or replaced by name, removed, kept on this device', () => {

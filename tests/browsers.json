@@ -32,13 +32,19 @@
         { "see": ".flashcard" },
         { "click": ".reveal-btn-full" },
         { "see": ".rate-btn", "min": 4 },
-        { "click": ".kanji-tap" },
+        { "click": "[data-kanji-pop]" },
         { "see": "#kanji-popup.open .kp-char" },
         { "click": "#kanji-popup [data-close-modal]" },
         { "click": ".rate-good" },
         { "see": ".reveal-btn-full" },
         { "click": "#btn-drill-home" },
-        { "see": "#btn-start-session" }
+        { "see": "#btn-start-session" },
+        { "click": "[data-deck-type='component']", "only": "desktop" },
+        { "click": "#btn-start-session", "only": "desktop" },
+        { "see": ".type-badge.component", "only": "desktop" },
+        { "click": ".reveal-btn-full", "only": "desktop" },
+        { "see": ".answer-panel [data-kanji-pop]", "min": 2, "only": "desktop" },
+        { "click": "#btn-drill-home", "only": "desktop" }
       ]
     },
     {

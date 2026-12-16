@@ -458,6 +458,24 @@ body {
   color: var(--accent-secondary);
 }
 
+.type-badge.component {
+  background: rgba(139, 92, 246, 0.12);
+  color: var(--accent-purple);
+}
+
+/* The 部首 line on a kanji card's back, and a component card's radical number and strokes. */
+.answer-radical {
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.answer-radical-shape {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
 .srs-state-badge {
   font-size: 11px;
   font-weight: 700;
