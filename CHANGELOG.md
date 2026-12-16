@@ -7,6 +7,24 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
+## [0.7.4] — 2026-12-16 — Drill home page
+
+The second step of the SRS drill rework for 0.8.0 ([decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md)).
+
+### Added
+
+- **The drill opens on a home page:** today's goal (the reviews and new cards still to do), a **Start** or **Resume** button, today's progress ("8 / 22 today", counting every deck), the deck's filters and the daily settings. **Home** in a session goes back to it and keeps the session.
+- **What's ahead:** for the deck you've chosen, the day every card will have been started at your **New / day**, and the reviews expected on each of the next 30 days if they go well, as a chart (hover a bar for its day) or a table.
+
+### Changed
+
+- **New / day** and **Review cap / day** moved from the filters to the home page's settings.
+- **Back to drill** on the map goes straight back to the card you left, not the home page.
+
+### Notes
+
+- Unit tests cover today's progress, the forecast's summary and the progress store's reset and change notifications (`core/srs.js` 99% of lines, was 93%).
+
 ## [0.7.3] — 2026-12-16 — Anki readings and more tests
 
 ### Fixed

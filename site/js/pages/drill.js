@@ -1,6 +1,10 @@
 // SRS Drill page: SM-2 flashcards over the kanji and words in the shared graph.
 // Progress lives in its own storage key (core/srs.js); vocabulary is never modified here.
 //
+// Two views: the home page (today's goal, Start/Resume, today's progress, the deck's
+// filters, the forecast and the daily settings), where the page opens, and the session
+// (one card at a time). Returning from "View in map" goes straight back to the session.
+//
 // A session is today's share of the deck (core/srs.js planToday): the reviews that are
 // due, up to the daily review cap, then up to the day's new cards. Practice ahead drills
 // the whole deck regardless. Each direction has its own schedule (srsKey).
@@ -12,8 +16,8 @@
 import { icon } from '../c8/web-core/icons.js';
 import { GRAMMAR_TAGS, LINK_TYPES, dictionaryLinks } from '../core/constants.js';
 import { escapeHtml, isKanji, joinReadings } from '../c8/web-core/util.js';
-import { loadSrs, saveSrs, resetSrs, onSrsChange, freshRecord, nextSm2, srsKey, isNew, planToday, loadDrillSettings, saveDrillSettings } from '../core/srs.js';
-import { t, tr, onPrefsChange, applyStaticText } from '../c8/web-core/prefs.js';
+import { loadSrs, saveSrs, resetSrs, onSrsChange, freshRecord, nextSm2, srsKey, isNew, planToday, loadDrillSettings, saveDrillSettings, todayProgress, forecast, forecastSummary, dayOf, dayStart } from '../core/srs.js';
+import { t, tr, onPrefsChange, applyStaticText, getLang } from '../c8/web-core/prefs.js';
 import { isTyping, isCompact, onCompactChange } from '../c8/web-core/ui.js';
 import { initPage, navigate, openInMap, DRILL_SESSION_KEY } from '../core/hub.js';
 import { buildGraph } from '../core/graph.js';
@@ -25,7 +29,11 @@ const $ = (id) => document.getElementById(id);
 const { store } = await initPage('drill');
 
 const SCOPE_KEY = 'kanji_nexus_drill_scope';
+// sessionStorage (this tab): the session was left for the map with "View in map", so the
+// page reopens on the session rather than the home page.
+const VIEW_KEY = 'kanji_nexus_drill_view';
 const state = {
+  view: 'home', // 'home' | 'session'
   srs: loadSrs(),
   settings: loadDrillSettings(), // new cards a day, review cap (this device)
   scope: localStorage.getItem(SCOPE_KEY) === 'all' ? 'all' : 'map', // this map | all maps
@@ -201,6 +209,69 @@ function renderStatus() {
     box(t('定着済 (7日以上)', 'Mastered (7d+)'), mastered, '--accent-secondary');
 }
 
+// The home page: today's goal and the button that starts or resumes the session.
+function renderHome() {
+  const today = plan();
+  const progress = todayProgress(today);
+  const left = state.queue.length;
+  const started = state.done > 0 || state.reviewed.size > 0;
+  $('goal-line').textContent = state.practiceAll
+    ? t(`先取り練習: このデッキの${left}枚`, `Practice ahead: ${left} cards in this deck`)
+    : progress.left
+      ? t(`残り: 復習 ${today.reviews.length}枚・新規 ${today.fresh.length}枚`, `Still to do: ${today.reviews.length} reviews and ${today.fresh.length} new cards`)
+      : t('今日の分はすべて完了しました。', "Today's cards are all done.");
+  const btn = $('btn-start-session');
+  btn.dataset.action = left ? 'start' : 'cram-now';
+  btn.textContent = !left
+    ? t('先取り練習', 'Practice ahead')
+    : started
+      ? t(`続ける · ${state.done} / ${state.done + left}`, `Resume · ${state.done} / ${state.done + left}`)
+      : t(`始める · ${left}枚`, `Start · ${left} cards`);
+  $('today-progress-fill').style.width = `${progress.total ? Math.round((progress.done / progress.total) * 100) : 100}%`;
+  $('today-progress-text').textContent = t(`今日 ${progress.done} / ${progress.total}`, `${progress.done} / ${progress.total} today`);
+  renderForecast();
+}
+
+// What's ahead for this deck at the current New / day, if reviews go well (core/srs.js
+// forecast): the day every card has been started, and reviews a day for 30 days.
+function renderForecast() {
+  const cards = deckCards();
+  const n = state.settings.newPerDay;
+  const f = forecast({ keys: cards.map(keyOf), records: state.srs, newPerDay: n });
+  const today = dayOf(Date.now());
+  const locale = getLang() === 'en' ? 'en' : 'ja';
+  const date = (d) => new Date(dayStart(today + d)).toLocaleDateString(locale, { month: 'short', day: 'numeric' });
+  $('forecast-started').textContent = !cards.length
+    ? t('このデッキにはまだカードがありません。', 'This deck has no cards yet.')
+    : !f.unseen
+      ? t('このデッキのカードはすべて学習を始めています。', 'Every card in this deck has been started.')
+      : f.allStartedIn === null
+        ? t(`未学習 ${f.unseen}枚: 「新規 / 日」を1以上にすると始まります。`, `${f.unseen} cards not started: set New / day above 0 to start them.`)
+        : f.allStartedIn === 0
+          ? t(`残りの新規${f.unseen}枚は今日で始まります。`, `The last ${f.unseen} new cards start today.`)
+          : t(`${date(f.allStartedIn)}にすべてのカードが始まります（新規${f.unseen}枚、1日${n}枚、あと${f.allStartedIn}日）。`, `Every card started by ${date(f.allStartedIn)}: ${f.unseen} new cards at ${n} a day, ${f.allStartedIn} more days.`);
+  const { peak, peakDay, average } = forecastSummary(f);
+  const label = (d, i) => t(`${date(i)}: 復習 ${d.reviews}枚・新規 ${d.fresh}枚`, `${date(i)}: ${d.reviews} reviews, ${d.fresh} new`);
+  const ticks = [0, 7, 14, 21, 29].filter((i) => i < f.perDay.length);
+  $('forecast-chart').innerHTML = cards.length
+    ? `<div class="fc-plot">
+        <span class="fc-max">${peak}</span>
+        <div class="fc-bars" id="forecast-bars" role="img" aria-label="${escapeHtml(t(`今後${f.perDay.length}日の1日あたりの復習数。最多 ${peak}枚、平均 ${average}枚`, `Reviews a day for the next ${f.perDay.length} days: at most ${peak}, about ${average} on average`))}">${f.perDay
+          .map((d, i) => `<span class="fc-bar${i === 0 ? ' today' : ''}" style="--h:${peak ? Math.round((d.reviews / peak) * 100) : 0}%" title="${escapeHtml(label(d, i))}"></span>`)
+          .join('')}</div>
+      </div>
+      <div class="fc-axis">${ticks.map((i) => `<span style="--at:${(i / Math.max(1, f.perDay.length - 1)) * 100}%">${i === 0 ? t('今日', 'Today') : date(i)}</span>`).join('')}</div>
+      <details class="fc-table"><summary>${t('表で見る', 'As a table')}</summary><table><thead><tr><th>${t('日付', 'Day')}</th><th>${t('復習', 'Reviews')}</th><th>${t('新規', 'New')}</th></tr></thead><tbody>${f.perDay
+        .map((d, i) => `<tr><td>${i === 0 ? t('今日', 'Today') : date(i)}</td><td>${d.reviews}</td><td>${d.fresh}</td></tr>`)
+        .join('')}</tbody></table></details>`
+    : '';
+  $('forecast-note').textContent = cards.length
+    ? peak
+      ? t(`順調なら1日の復習は平均${average}枚、最多は${date(peakDay)}の${peak}枚です。`, `If reviews go well: about ${average} a day, at most ${peak} on ${date(peakDay)}.`)
+      : t('今後30日の復習はまだありません。', 'No reviews in the next 30 days yet.')
+    : '';
+}
+
 function renderControls() {
   document.querySelectorAll('[data-deck-type]').forEach((b) => b.classList.toggle('active', b.dataset.deckType === state.deckType));
   document.querySelectorAll('[data-dir]').forEach((b) => b.classList.toggle('active', b.dataset.dir === state.direction));
@@ -232,6 +303,15 @@ function renderControls() {
   $('btn-restart-session').hidden = !state.done;
 }
 
+// Home page or session. The session keeps its state either way.
+function showView(view) {
+  if (state.view === view) return;
+  state.view = view;
+  $('drill-home').hidden = view !== 'home';
+  $('drill-session').hidden = view !== 'session';
+  window.scrollTo(0, 0);
+}
+
 const intervalLabel = (days) => (days <= 0 ? t('すぐ再出題', '< 1 min') : days === 1 ? t('1日後', '1 day') : t(`${days}日後`, `${days} days`));
 
 function renderEmpty(stage) {
@@ -256,6 +336,7 @@ function renderEmpty(stage) {
         <div class="done-sub">${sub}</div>
         <div class="done-actions">
           ${!empty && !state.practiceAll ? `<button type="button" data-action="cram-now" class="primary-pill-btn">${t('先取り練習を始める', 'Practice Ahead')}</button>` : ''}
+          <button type="button" data-action="home" class="tb-btn">${icon('drill')}${t('ホームに戻る', 'Back to home')}</button>
           <button type="button" data-action="open-map" class="tb-btn">${icon('map')}${t('マップを開く', 'Open Map')}</button>
         </div>
       </div>
@@ -410,6 +491,7 @@ function renderCard() {
 function renderAll() {
   renderStatus();
   renderControls();
+  renderHome();
   renderCard();
   applyStaticText(document.querySelector('main'));
 }
@@ -452,16 +534,18 @@ document.querySelector('main').addEventListener('click', (e) => {
   const pop = e.target.closest('[data-kanji-pop]');
   if (pop) {
     const card = state.queue[0];
-    return openKanjiPopup(pop.dataset.kanjiPop, { graph: card?.graph || store.graph, openInMap: (id) => openInMap(id, { from: 'drill' }) });
+    return openKanjiPopup(pop.dataset.kanjiPop, { graph: card?.graph || store.graph, openInMap: leaveForMap });
   }
   const jump = e.target.closest('[data-jump-id]');
-  if (jump) return openInMap(jump.dataset.jumpId, { from: 'drill' });
+  if (jump) return leaveForMap(jump.dataset.jumpId);
   const r = e.target.closest('[data-rate]');
   if (r) return rate(Number(r.dataset.rate));
 
   const action = e.target.closest('[data-action]')?.dataset.action;
   if (action === 'flip') return flip();
-  if (action === 'cram-now') return refilter({ practiceAll: true });
+  if (action === 'start') return showView('session');
+  if (action === 'home') return showView('home');
+  if (action === 'cram-now') return refilter({ practiceAll: true }).then(() => showView('session'));
   if (action === 'open-map') return navigate('map');
 
   const deck = e.target.closest('[data-deck-type]')?.dataset.deckType;
@@ -477,7 +561,17 @@ document.querySelector('main').addEventListener('click', (e) => {
   }
   if (e.target.closest('#btn-toggle-cram')) return refilter({ practiceAll: !state.practiceAll });
   if (e.target.closest('#btn-restart-session')) return refilter({});
+  if (e.target.closest('#btn-drill-home')) return showView('home');
 });
+
+// "View in map" (or a compound in the kanji pop-up): the map shows "Back to drill",
+// which reopens this session rather than the home page.
+function leaveForMap(id) {
+  try {
+    sessionStorage.setItem(VIEW_KEY, 'session');
+  } catch (_) {}
+  openInMap(id, { from: 'drill' });
+}
 
 // Daily settings: the session keeps its cards and takes on the new limits (more new
 // cards join when the limit goes up; unrated ones beyond it leave when it goes down).
@@ -504,7 +598,7 @@ $('btn-reset-srs').addEventListener('click', () => {
 
 document.addEventListener('keydown', (e) => {
   // With a kanji's details open, keys belong to it: no flipping or rating behind it.
-  if (isTyping() || !state.queue.length || isKanjiPopupOpen()) return;
+  if (state.view !== 'session' || isTyping() || !state.queue.length || isKanjiPopupOpen()) return;
   if (e.code === 'Space' || e.key === 'Enter') {
     if (!state.flipped) {
       e.preventDefault();
@@ -537,9 +631,15 @@ onSrsChange(({ source }) => {
   if (source === 'drill') return;
   state.srs = loadSrs();
   renderStatus();
+  renderHome();
   if (!state.flipped) renderCard();
 });
 onPrefsChange(renderAll);
 const saved = loadSession();
 if (saved) await resume(saved);
 else await refilter({});
+// Back from the map: straight to the session. Otherwise the page opens on the home page.
+try {
+  if (sessionStorage.getItem(VIEW_KEY) === 'session' && saved) showView('session');
+  sessionStorage.removeItem(VIEW_KEY);
+} catch (_) {}
