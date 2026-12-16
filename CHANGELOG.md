@@ -7,6 +7,21 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
+## [0.7.5] — 2026-12-16 — Drill decks
+
+The third step of the SRS drill rework for 0.8.0 ([decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md)).
+
+### Added
+
+- **Decks:** saved filters over your cards, never separate progress. On the drill's home page, pick what to drill and **Save as deck**; tap a deck to drill it again, × to delete it. Switching decks never loses or resets progress, and the daily limits stay the same for the whole drill.
+- **New filters:** status (new, due, learning, mastered), a **cluster** (kanji joined by the words they share), and a **component** with its family (the kanji that contain it, such as every kanji with 門, and their words).
+- **Several grammar tags at once:** a card with any of the chosen tags is in the deck.
+
+### Notes
+
+- Decks are kept on this device, like the daily settings. A deck saved with "This map" keeps that map when another one is open.
+- Unit tests cover which cards a deck takes and the saved decks (`core/decks.js`, 100% of lines).
+
 ## [0.7.4] — 2026-12-16 — Drill home page
 
 The second step of the SRS drill rework for 0.8.0 ([decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md)).
