@@ -11,9 +11,9 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img alt="Version 0.6.9" src="https://img.shields.io/badge/version-0.6.9-2563eb"></a>
+  <a href="CHANGELOG.md"><img alt="Version 0.7.5" src="https://img.shields.io/badge/version-0.7.5-2563eb"></a>
   <a href="https://github.com/ccn8-caleb/kanji-nexus/actions/workflows/static.yml"><img alt="CI" src="https://github.com/ccn8-caleb/kanji-nexus/actions/workflows/static.yml/badge.svg?branch=master"></a>
-  <a href="#tests-and-coverage"><img alt="Coverage 95%" src="https://img.shields.io/badge/coverage-95%25-10b981"></a>
+  <a href="#tests-and-coverage"><img alt="Coverage 97%" src="https://img.shields.io/badge/coverage-97%25-10b981"></a>
   <a href="#browsers-and-pwa"><img alt="PWA: installable, offline" src="https://img.shields.io/badge/PWA-installable%20%C2%B7%20offline-10b981"></a>
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-64748b"></a>
 </p>
@@ -35,9 +35,9 @@
 
 | | |
 | --- | --- |
-| **Version** | 0.7.0 (alpha), live at [kanjinexus.concatn8.com](https://kanjinexus.concatn8.com) |
-| **Tests** | 88 unit tests, plus Go tests for the build tool (52% of its statements). Coverage of the 11 app modules they load: **97% of lines**, 90% of branches, 97% of functions. The pages themselves have no automated tests yet. [Details](#tests-and-coverage) |
-| **Browsers** | Checked in Chrome on desktop. Others not checked yet. [Details](#browsers-and-pwa) |
+| **Version** | 0.7.5 (alpha). The live app at [kanjinexus.concatn8.com](https://kanjinexus.concatn8.com) updates when a release reaches `master`. |
+| **Tests** | 88 unit tests, plus Go tests for the build tool (52% of its statements). Coverage of the 11 app modules they load: **97% of lines**, 90% of branches, 97% of functions. The pages are exercised by the browser tests. [Details](#tests-and-coverage) |
+| **Browsers** | Tested automatically in Chrome, Edge, Chromium, Firefox and WebKit, at desktop and phone sizes. Real Safari and real phones not checked yet. [Details](#browsers-and-pwa) |
 | **PWA** | Installable, and every page works offline after one visit |
 | **Your data** | Stays in your browser. Optional sync to a hidden folder in your own Google Drive |
 
