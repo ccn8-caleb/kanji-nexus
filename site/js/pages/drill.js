@@ -9,6 +9,11 @@
 // due, up to the daily review cap, then up to the day's new cards. Practice ahead drills
 // the whole deck regardless. Each direction has its own schedule (srsKey).
 //
+// Cards: the kanji and words of the maps in scope, and a component card (c:氵) for each
+// component two or more of those kanji share (front the shape, back its name and the
+// kanji containing it; Kanji → Reading only). Component cards need the kanji breakdown
+// data, which is loaded before a session is planned or resumed.
+//
 // The session (queue, position, filters) is saved after every step, so leaving the
 // page — "View in map", another tab, the app being closed — never loses it. It lasts
 // until it is finished, restarted, or the filters or daily settings change.
@@ -23,7 +28,7 @@ import { initPage, navigate, openInMap, DRILL_SESSION_KEY } from '../core/hub.js
 import { buildGraph } from '../core/graph.js';
 import { examplesHtml } from '../core/examples.js';
 import { openKanjiPopup, isKanjiPopupOpen } from '../core/kanji-popup.js';
-import { loadBasics, loadDetail, cachedBasics, componentIndex, componentInfo, glyph } from '../core/kanji-info.js';
+import { loadBasics, loadDetail, cachedBasics, cachedDetail, componentInfo, glyph, sharedComponents, componentCard, radicalLine, lookupTarget } from '../core/kanji-info.js';
 import { cleanFilters, sameFilters, deckContext, inDeck as matchesDeck, loadDecks, saveDecks, addDeck, removeDeck, STATUSES, MASTERED_DAYS } from '../core/decks.js';
 
 const $ = (id) => document.getElementById(id);
@@ -40,7 +45,7 @@ const state = {
   // The deck: the current filters (core/decks.js), and the saved decks to pick from.
   scope: localStorage.getItem(SCOPE_KEY) === 'all' ? 'all' : 'map', // this map | all maps | a map id
   graphs: null, // [graph] for the current scope, current map first
-  deckType: 'all', // 'all' | 'word' | 'kanji'
+  deckType: 'all', // 'all' | 'word' | 'kanji' | 'component'
   direction: 'kanji-to-reading', // | 'reading-to-kanji'
   tags: [], // grammar tags (any of them)
   cluster: null, // kanji id whose cluster the deck is
@@ -95,7 +100,20 @@ function allCards() {
       cards.push({ ...w, graph: g });
     }
   }
+  const graph = (state.graphs || [store.graph])[0];
+  for (const c of sharedInScope()) cards.push({ ...componentCard(cachedBasics().table, cachedBasics().components, c), graph, tags: [] });
   return cards;
+}
+
+// Components two or more kanji in scope share (core/kanji-info.js sharedComponents):
+// the component cards, and the component filter's choices. None until the breakdown
+// data has loaded, or without it.
+function sharedInScope() {
+  const basics = cachedBasics();
+  if (!basics) return [];
+  const labels = [];
+  for (const g of state.graphs || [store.graph]) for (const k of g.kanji.values()) labels.push(k.label);
+  return sharedComponents(basics.parts, basics.components, labels);
 }
 
 // The deck: the cards the filters pick (core/decks.js inDeck; Reading → Kanji needs a
@@ -183,7 +201,7 @@ function reconcile(ids, { flipped = state.flipped } = {}) {
 async function resume(saved) {
   Object.assign(state, cleanFilters(saved), { practiceAll: Boolean(saved.practiceAll) });
   state.graphs = await loadGraphs();
-  if (state.component) await loadBasics().catch(() => {});
+  await loadBasics().catch(() => {}); // component cards (and a component filter) need it
   state.done = saved.done || 0;
   state.reviewed = new Set(saved.reviewed || []);
   reconcile(saved.queue, { flipped: Boolean(saved.flipped) });
@@ -310,15 +328,11 @@ function clusterOptions() {
 function componentOptions() {
   const basics = cachedBasics();
   if (!basics) return null;
-  const labels = new Set();
-  for (const g of state.graphs || [store.graph]) for (const k of g.kanji.values()) labels.add(k.label);
-  return [...componentIndex(basics.parts, basics.components, labels)]
-    .filter(([, ks]) => ks.length > 1)
-    .sort((a, b) => b[1].length - a[1].length)
+  return sharedInScope()
     .slice(0, 80)
-    .map(([c, ks]) => {
-      const info = componentInfo(basics.table, basics.components, c);
-      return { id: c, label: `${glyph(basics.table, c)} ${info.ja || info.en || ''}（${ks.length}）` };
+    .map(({ ch, kanji }) => {
+      const info = componentInfo(basics.table, basics.components, ch);
+      return { id: ch, label: `${glyph(basics.table, ch)} ${info.ja || info.en || ''}（${kanji.length}）` };
     });
 }
 
@@ -377,7 +391,7 @@ function renderControls() {
   // One-line summary shown on phones while the filters are folded away: the saved deck's
   // name, or the filters.
   const named = state.decks.find(isCurrentDeck);
-  const deck = { all: t('すべて', 'All'), word: t('熟語', 'Words'), kanji: t('漢字', 'Kanji') }[state.deckType];
+  const deck = { all: t('すべて', 'All'), word: t('熟語', 'Words'), kanji: t('漢字', 'Kanji'), component: t('部品', 'Components') }[state.deckType];
   const dir = state.direction === 'kanji-to-reading' ? t('漢字→読み', 'Kanji→Reading') : t('読み→漢字', 'Reading→Kanji');
   const tag = state.tags.map((id) => ` · ${tr(GRAMMAR_TAGS.find((g) => g.id === id))}`).join('');
   const scopeLabel = scope === 'all' ? t('全マップ', 'All maps') : otherMap?.name || store.currentMap?.name || '';
@@ -452,10 +466,65 @@ function contextChip(node, sub, color) {
   }</button>`;
 }
 
+const box = (title, chips) => `<div class="context-box"><div class="context-title">${title}</div><div class="chip-list">${chips}</div></div>`;
+const linkChips = (links) => links.map((d) => `<a class="ctx-chip" href="${d.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(d.name)}${icon('external')}</a>`).join('');
+
+// A kanji in scope by its label, from whichever map has it (for a component card's chips).
+function kanjiNode(label) {
+  for (const g of state.graphs || [store.graph]) {
+    const k = g.kanji.get(`k:${label}`);
+    if (k) return k;
+  }
+  return null;
+}
+
+// A component card's back: its name and meaning, radical number and strokes, the kanji
+// in scope that contain it (each opens the kanji pop-up), and where to look it up.
+function renderComponentBack(card) {
+  const basics = cachedBasics();
+  const facts = [card.n ? t(`部首 第${card.n}`, `Radical no. ${card.n}`) : '', card.strokes ? t(`${card.strokes}画`, `${card.strokes} strokes`) : ''].filter(Boolean).join(' · ');
+  const kanji = card.kanji.map(kanjiNode).filter(Boolean);
+  const target = basics && lookupTarget(basics.table, basics.components, null, card.ch);
+  const boxes = [box(t(`この部品を含む漢字 (${kanji.length})`, `Kanji containing it (${kanji.length})`), kanji.map(kanjiChip).join(''))];
+  if (target?.links.length) boxes.push(box(t('部品を調べる', 'Look up the component'), linkChips(target.links)));
+  return `
+    <div class="answer-divider"></div>
+    <div class="answer-panel">
+      <div class="answer-main-row">
+        <div class="answer-reading" lang="ja">${escapeHtml(card.name || card.meaning || t('名前未登録', 'No name in the data'))}</div>
+        ${card.name && card.meaning ? `<div class="answer-meaning" lang="en">${escapeHtml(card.meaning)}</div>` : ''}
+        ${facts ? `<div class="answer-radical">${facts}</div>` : ''}
+      </div>
+      <div class="context-grid">${boxes.join('')}</div>
+    </div>`;
+}
+
+// The 部首 line on a kanji card's back, from the breakdown data. The kanji's detail file
+// is usually loaded ahead (preloadDetails); when it isn't, it's loaded now and the card
+// redrawn if it's still the one showing.
+function radicalLineHtml(card) {
+  const basics = cachedBasics();
+  if (!basics) return '';
+  const detail = cachedDetail(card.label);
+  if (detail === undefined) {
+    loadDetail(card.label)
+      .then(() => {
+        if (state.flipped && state.queue[0] === card && cachedDetail(card.label) !== undefined) renderCard();
+      })
+      .catch(() => {});
+    return '';
+  }
+  const rad = radicalLine(basics.table, detail);
+  if (!rad) return '';
+  return `<div class="answer-radical">${t('部首', 'Radical')} <span class="answer-radical-shape" lang="ja">${escapeHtml(rad.shape)}</span> <span lang="ja">${escapeHtml(rad.ja)}</span> · ${escapeHtml(rad.en)}${
+    rad.pos ? ` · ${t(rad.pos.ja, rad.pos.en)}` : ''
+  }</div>`;
+}
+
 function renderBack(card) {
+  if (card.kind === 'component') return renderComponentBack(card);
   const g = card.graph || store.graph; // context from the map the card came from
   const boxes = [];
-  const box = (title, chips) => `<div class="context-box"><div class="context-title">${title}</div><div class="chip-list">${chips}</div></div>`;
 
   if (card.kind === 'word') {
     const parents = g.parents.get(card.id).map((pid) => g.kanji.get(pid));
@@ -480,14 +549,7 @@ function renderBack(card) {
       boxes.push(box(t(`関連する熟語 (${kids.length})`, `Connected Compounds (${kids.length})`), kids.slice(0, 8).map((w) => contextChip(w, w.reading)).join('')));
     }
   }
-  boxes.push(
-    box(
-      t('外部辞書', 'Dictionary Lookup'),
-      dictionaryLinks(card.label, card.kind)
-        .map((d) => `<a class="ctx-chip" href="${d.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(d.name)}${icon('external')}</a>`)
-        .join('')
-    )
-  );
+  boxes.push(box(t('外部辞書', 'Dictionary Lookup'), linkChips(dictionaryLinks(card.label, card.kind))));
 
   const reveal =
     state.direction === 'kanji-to-reading'
@@ -500,6 +562,7 @@ function renderBack(card) {
         ${reveal}
         ${card.meaning && state.direction === 'kanji-to-reading' ? `<div class="answer-meaning">${escapeHtml(card.meaning)}</div>` : ''}
         ${card.notes && state.direction === 'kanji-to-reading' ? `<div class="answer-note">${escapeHtml(card.notes)}</div>` : ''}
+        ${card.kind === 'kanji' ? radicalLineHtml(card) : ''}
       </div>
       ${card.examples?.length ? `<div class="answer-examples">${examplesHtml(card.examples, card.label, { limit: 2 })}</div>` : ''}
       <div class="context-grid">${boxes.join('')}</div>
@@ -542,7 +605,9 @@ function renderCard() {
       }</div>`;
 
   const front =
-    state.direction === 'kanji-to-reading'
+    card.kind === 'component'
+      ? `<div class="prompt-hero" lang="ja">${escapeHtml(card.label)}</div>${hint}`
+      : state.direction === 'kanji-to-reading'
       ? `<div class="prompt-hero">${state.flipped ? tappableKanji(card.label) : escapeHtml(card.label)}</div>${tags}${hint}`
       : `<div class="prompt-reading-hero">${escapeHtml(card.reading || '—')}</div>
          <div class="prompt-mask">${escapeHtml([...card.label].map((ch) => (isKanji(ch) ? '〇' : ch)).join(''))}</div>
@@ -567,10 +632,10 @@ function renderCard() {
     <div class="flashcard">
       <div class="card-top-meta">
         <div class="card-badges">
-          <span class="type-badge ${card.kind === 'kanji' ? 'primary' : 'secondary'}">${card.kind === 'kanji' ? t('親漢字', 'Primary Kanji') : t('熟語・語彙', 'Compound / Vocab')}</span>
+          <span class="type-badge ${{ kanji: 'primary', word: 'secondary', component: 'component' }[card.kind]}">${{ kanji: t('親漢字', 'Primary Kanji'), word: t('熟語・語彙', 'Compound / Vocab'), component: t('部品', 'Component') }[card.kind]}</span>
           <span class="srs-state-badge">${status}</span>
         </div>
-        <button type="button" class="jump-map-btn" data-jump-id="${escapeHtml(card.id)}">${icon('map')}${t('マップで確認', 'View in Map')}</button>
+        ${card.kind === 'component' ? '' : `<button type="button" class="jump-map-btn" data-jump-id="${escapeHtml(card.id)}">${icon('map')}${t('マップで確認', 'View in Map')}</button>`}
       </div>
       <div class="card-center" data-action="flip">${front}</div>
       ${state.flipped ? renderBack(card) : ''}
@@ -613,8 +678,8 @@ function rate(quality) {
 async function refilter(patch) {
   Object.assign(state, patch);
   state.graphs = await loadGraphs();
-  // A component family needs the breakdown data to know which kanji are in it.
-  if (state.component) await loadBasics().catch(() => {});
+  // Component cards and a component family need the breakdown data.
+  await loadBasics().catch(() => {});
   rebuildQueue();
   saveSession();
   renderAll();
@@ -648,7 +713,7 @@ document.querySelector('main').addEventListener('click', (e) => {
   if (tag) {
     // Tags pick words (kanji have none): any of the chosen ones.
     const tags = tag === 'all' ? [] : state.tags.includes(tag) ? state.tags.filter((x) => x !== tag) : [...state.tags, tag];
-    return refilter({ tags, deckType: tags.length && state.deckType === 'kanji' ? 'word' : state.deckType });
+    return refilter({ tags, deckType: tags.length && (state.deckType === 'kanji' || state.deckType === 'component') ? 'word' : state.deckType });
   }
   const status = e.target.closest('[data-status]')?.dataset.status;
   if (status) return refilter({ status });
@@ -778,10 +843,6 @@ window.addEventListener('storage', (e) => {
     renderControls();
   }
 });
-// The breakdown data names the components to pick from (and decides a component deck).
-loadBasics()
-  .then(() => (state.component ? refreshDeck() : renderControls()))
-  .catch(() => {});
 const saved = loadSession();
 if (saved) await resume(saved);
 else await refilter({});

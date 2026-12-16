@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   radicalInfo, componentInfo, componentsOf, isRadicalComponent, kanjiWith, componentIndex, gradeLabel, glyph, radicalLinks, lookupTarget, detailFile, hasDetailFile,
+  sharedComponents, componentCard, radicalLine, COMPONENT_PREFIX,
 } from '../site/js/core/kanji-info.js';
 
 const table = JSON.parse(readFileSync(new URL('../tools/kanjinexus/radicals.json', import.meta.url), 'utf8'));
@@ -142,4 +143,37 @@ test('grades', () => {
   assert.equal(gradeLabel(8).en, 'jōyō, secondary school');
   assert.equal(gradeLabel(9).ja, '人名用');
   assert.equal(gradeLabel(undefined), null);
+});
+
+test('component cards: components two or more kanji share, most shared first', () => {
+  const labels = ['語', '話', '海', '漢', '初', '明', '中', '語'];
+  const shared = sharedComponents(parts, components, labels);
+  assert.deepEqual(shared.map((c) => c.ch), ['口', '氵', '言']); // 口 in four; 氵, 言 in two (by code point)
+  assert.deepEqual(shared[0].kanji, ['語', '話', '漢', '中']); // the repeated 語 counts once
+  assert.deepEqual(sharedComponents(parts, components, labels, { min: 3 }).map((c) => c.ch), ['口']);
+  // A kanji isn't a component of itself: 門 needs two other kanji.
+  const gates = { 門: '門', 開: '一廾門', 閉: '一亅才門' };
+  assert.deepEqual(sharedComponents(gates, { 門: [8] }, ['門', '開']), []);
+  assert.deepEqual(sharedComponents(gates, { 門: [8] }, ['門', '開', '閉']), [{ ch: '門', kanji: ['開', '閉'] }]);
+  assert.deepEqual(sharedComponents(null, components, labels), []);
+});
+
+test('a component card shows the shape, its name and the kanji containing it', () => {
+  const card = componentCard(table, components, { ch: '氵', kanji: ['海', '漢'] });
+  assert.deepEqual(card, { id: 'c:氵', kind: 'component', ch: '氵', label: '氵', name: 'さんずい', meaning: 'water', n: 85, strokes: 3, kanji: ['海', '漢'] });
+  assert.ok(card.id.startsWith(COMPONENT_PREFIX));
+  const five = componentCard(table, components, { ch: '五', kanji: ['語'] });
+  assert.equal(five.name, '');
+  assert.equal(five.meaning, 'five');
+  assert.equal(five.n, undefined);
+  assert.equal(componentCard(table, {}, { ch: '⻏', kanji: [] }).label, '阝'); // drawn with a common glyph
+});
+
+test('the 部首 line names the radical and where it sits', () => {
+  assert.deepEqual(radicalLine(table, { r: 85, f: '氵', p: 'left' }), { shape: '氵', ja: 'さんずい', en: 'water', n: 85, pos: { ja: '偏（へん）', en: 'left side' } });
+  assert.deepEqual(radicalLine(table, { r: 85, f: '水', p: '' }).pos, { ja: 'この字自体', en: 'the whole kanji' });
+  assert.equal(radicalLine(table, { r: 85 }).pos, null); // no KanjiVG data
+  assert.equal(radicalLine(table, { r: 85, p: 'diagonal' }).pos, null); // a position it doesn't name
+  assert.equal(radicalLine(table, { r: 163, f: '⻏', p: 'right' }).shape, '阝');
+  assert.equal(radicalLine(table, null), null);
 });

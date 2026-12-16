@@ -5,7 +5,7 @@
 //
 // Filters (the drill's current ones, and each saved deck's):
 //   scope      'map' (the open map) | 'all' (every map) | a map id (that map)
-//   deckType   'all' | 'word' | 'kanji'
+//   deckType   'all' | 'word' | 'kanji' | 'component' (c:氵 cards, Kanji → Reading only)
 //   direction  'kanji-to-reading' | 'reading-to-kanji'
 //   tags       grammar tags; a card with any of them (none = every card)
 //   cluster    null | a kanji id: the cluster (kanji joined by shared words) it's in
@@ -19,7 +19,7 @@ import { GRAMMAR_TAGS } from './constants.js';
 import { isNew, srsKey } from './srs.js';
 
 export const DECKS_KEY = 'kanji_nexus_drill_decks';
-export const KINDS = ['all', 'word', 'kanji'];
+export const KINDS = ['all', 'word', 'kanji', 'component'];
 export const DIRECTIONS = ['kanji-to-reading', 'reading-to-kanji'];
 export const STATUSES = ['all', 'new', 'due', 'learning', 'mastered'];
 export const MASTERED_DAYS = 7; // interval from which a card counts as mastered
@@ -72,10 +72,10 @@ export function clusterIds(graphs, kanjiId) {
   return ids;
 }
 
-// A component's family: the kanji in the graphs that contain it (parts: kanji → its
-// components, from kanji-info's data) and the words written with those kanji.
+// A component's family: its own card, the kanji in the graphs that contain it (parts:
+// kanji → its components, from kanji-info's data) and the words written with those kanji.
 export function familyIds(graphs, parts, component) {
-  const ids = new Set();
+  const ids = new Set(parts ? [`c:${component}`] : []);
   for (const g of graphs) {
     for (const k of g.kanji.values()) {
       if (!parts?.[k.label]?.includes(component)) continue;
@@ -97,13 +97,16 @@ export function deckContext(filters, graphs, parts) {
   };
 }
 
-// Is a card in the deck? card: { id, kind, tags?, reading? }; ctx from deckContext, plus
-// the progress records and the time for the status filter.
+// Is a card in the deck? card: { id, kind, tags?, reading?, kanji? (a component card's
+// kanji labels) }; ctx from deckContext, plus the progress records and the time for the
+// status filter. A component card has no reading to ask for, so it's Kanji → Reading
+// only, and it's in a cluster when two or more of its kanji are.
 export function inDeck(card, filters, { cluster = null, family = null, records = {}, now = Date.now() } = {}) {
   if (filters.deckType !== 'all' && card.kind !== filters.deckType) return false;
   if (filters.tags.length && !filters.tags.some((t) => card.tags?.includes(t))) return false;
-  if (filters.direction === 'reading-to-kanji' && !card.reading) return false;
-  if (cluster && !cluster.has(card.id)) return false;
+  const component = card.kind === 'component';
+  if (filters.direction === 'reading-to-kanji' && (component || !card.reading)) return false;
+  if (cluster && !(component ? (card.kanji || []).filter((k) => cluster.has(`k:${k}`)).length >= 2 : cluster.has(card.id))) return false;
   if (family && !family.has(card.id)) return false;
   return hasStatus(records[srsKey(card.id, filters.direction)], filters.status, now);
 }

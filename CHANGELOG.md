@@ -7,6 +7,20 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
+## [0.7.6] — 2026-12-16 — Component cards
+
+The fourth step of the SRS drill rework for 0.8.0 ([decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md)).
+
+### Added
+
+- **Component cards:** each radical or component that two or more kanji in the map share (氵, 門, 日…) is now a card of its own, on its own schedule. The front shows the shape; the back gives its name, meaning, radical number and strokes, the kanji in the map that contain it (tap one for its details) and where to look it up. Pick them alone with the new **Components** deck kind; **All** includes them.
+- **部首 line on kanji cards:** after the reveal, a kanji card shows its radical, with its name, meaning and where it sits in the kanji.
+
+### Notes
+
+- Component cards are drilled Kanji → Reading only (they have no reading to ask for). In a cluster deck, a component card counts when two or more of its kanji are in the cluster; in a component deck, the component's own card is included.
+- Both need the kanji breakdown data (`site/kanji/`); without it the drill works as before, with no component cards and no 部首 line.
+
 ## [0.7.5] — 2026-12-16 — Drill decks
 
 The third step of the SRS drill rework for 0.8.0 ([decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md)).
