@@ -45,10 +45,24 @@ export function loadSrsMeta() {
 // source: 'drill' | 'import' | 'reset' | 'sync' | 'other-tab' | …
 // ---------------------------------------------------------------------------
 const EVENT = 'kanji-nexus:srs';
+const DATA_EVENT = 'kanji-nexus:drill-data';
 export function onSrsChange(fn) {
   window.addEventListener(EVENT, (e) => fn(e.detail));
   window.addEventListener('storage', (e) => {
     if (e.key === STORAGE_KEYS.SRS || e.key === META_KEY) fn({ source: 'other-tab' });
+  });
+}
+
+// The drill's other saved data (saved decks, settings, the day log), for Drive sync and
+// pages showing it. what: 'decks' | 'settings' | 'days'; source as above.
+const DATA_KEYS = { kanji_nexus_drill_decks: 'decks', kanji_nexus_drill_decks_removed: 'decks', [SETTINGS_KEY]: 'settings', kanji_nexus_drill_days: 'days' };
+export function notifyDrillData(what, source = 'other') {
+  window.dispatchEvent(new CustomEvent(DATA_EVENT, { detail: { what, source } }));
+}
+export function onDrillDataChange(fn) {
+  window.addEventListener(DATA_EVENT, (e) => fn(e.detail));
+  window.addEventListener('storage', (e) => {
+    if (DATA_KEYS[e.key]) fn({ what: DATA_KEYS[e.key], source: 'other-tab' });
   });
 }
 
@@ -89,10 +103,13 @@ export const moreAdvanced = (a, b) => (!a ? b : !b ? a : b.interval > a.interval
 
 // Which of two records for the same card wins: the later review; records without a
 // review time are older than any that have one; neither has one → further along.
+// The winner keeps the earlier `intro` of the two, so a card started on one device and
+// reviewed on another still counts as started on its first day.
 export function newerRecord(a, b) {
   if (!a || !b) return a || b;
-  if (a.at || b.at) return (b.at || 0) > (a.at || 0) ? b : a;
-  return moreAdvanced(a, b);
+  const win = a.at || b.at ? ((b.at || 0) > (a.at || 0) ? b : a) : moreAdvanced(a, b);
+  const intro = Math.min(...[a.intro, b.intro].filter(Number.isFinite));
+  return Number.isFinite(intro) && win.intro !== intro ? { ...win, intro } : win;
 }
 
 // Merge two progress sets (e.g. this device and Drive). Pure.
@@ -168,7 +185,9 @@ export const DRILL_DEFAULTS = Object.freeze({ newPerDay: 10, reviewCap: null, sh
 const clampInt = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(v))));
 
 // The drill's settings, checked: newPerDay 0–100; reviewCap null (no cap) or 1–999;
-// showStreak (shown unless turned off). This device only.
+// showStreak (shown unless turned off). Kept on this device with `updatedAt`, the time of
+// the last change (0 for settings saved before 0.8.1), so Drive sync can let the later
+// change win when the user syncs settings (core/drill-sync.js).
 export function cleanSettings(raw) {
   const out = { ...DRILL_DEFAULTS };
   if (Number.isFinite(Number(raw?.newPerDay)) && raw.newPerDay !== null && raw.newPerDay !== '') out.newPerDay = clampInt(raw.newPerDay, 0, 100);
@@ -185,11 +204,22 @@ export function loadDrillSettings() {
   }
 }
 
-export function saveDrillSettings(patch) {
+// The settings with the time of their last change: { ...settings, updatedAt }.
+export function loadSettingsRecord() {
+  let raw = {};
+  try {
+    raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {};
+  } catch (_) {}
+  return { ...cleanSettings(raw), updatedAt: Number.isFinite(raw.updatedAt) ? raw.updatedAt : 0 };
+}
+
+// Saves a change. Sync passes the record's own time and source 'sync'.
+export function saveDrillSettings(patch, { updatedAt = Date.now(), source = 'drill' } = {}) {
   const next = cleanSettings({ ...loadDrillSettings(), ...patch });
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...next, updatedAt }));
   } catch (_) {}
+  notifyDrillData('settings', source);
   return next;
 }
 

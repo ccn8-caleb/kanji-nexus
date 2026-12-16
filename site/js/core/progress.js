@@ -8,7 +8,7 @@
 //
 // Pure apart from loadDays/logDay; tested in tests/progress.test.mjs.
 
-import { dayOf, isNew } from './srs.js';
+import { dayOf, isNew, notifyDrillData } from './srs.js';
 import { MASTERED_DAYS } from './decks.js';
 
 // ---------------------------------------------------------------------------
@@ -59,15 +59,20 @@ export function loadDays() {
   }
 }
 
-// Logs day `day` (once), keeping the latest MAX_DAYS. Returns the logged days.
-export function logDay(day) {
-  const days = loadDays();
-  if (days.includes(day)) return days;
-  const next = [...days, day].sort((a, b) => a - b).slice(-MAX_DAYS);
+// Saves the day log (sorted, the latest MAX_DAYS). Returns it.
+export function saveDays(days, { source = 'drill' } = {}) {
+  const next = [...new Set(days.filter(Number.isInteger))].sort((a, b) => a - b).slice(-MAX_DAYS);
   try {
     localStorage.setItem(DAYS_KEY, JSON.stringify(next));
   } catch (_) {}
+  notifyDrillData('days', source);
   return next;
+}
+
+// Logs day `day` (once). Returns the logged days.
+export function logDay(day) {
+  const days = loadDays();
+  return days.includes(day) ? days : saveDays([...days, day]);
 }
 
 // ---------------------------------------------------------------------------

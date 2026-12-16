@@ -25,7 +25,7 @@
 import { icon } from '../c8/web-core/icons.js';
 import { GRAMMAR_TAGS, LINK_TYPES, dictionaryLinks } from '../core/constants.js';
 import { escapeHtml, isKanji, joinReadings } from '../c8/web-core/util.js';
-import { loadSrs, saveSrs, resetSrs, onSrsChange, freshRecord, nextSm2, srsKey, isNew, planToday, loadDrillSettings, saveDrillSettings, todayProgress, forecast, forecastSummary, dayOf, dayStart } from '../core/srs.js';
+import { loadSrs, saveSrs, resetSrs, onSrsChange, onDrillDataChange, freshRecord, nextSm2, srsKey, isNew, planToday, loadDrillSettings, saveDrillSettings, todayProgress, forecast, forecastSummary, dayOf, dayStart } from '../core/srs.js';
 import { t, tr, onPrefsChange, applyStaticText, getLang } from '../c8/web-core/prefs.js';
 import { isTyping, isCompact, onCompactChange, toast } from '../c8/web-core/ui.js';
 import { initPage, navigate, openInMap, DRILL_SESSION_KEY } from '../core/hub.js';
@@ -860,6 +860,9 @@ function leaveForMap(id) {
 // cards join when the limit goes up; unrated ones beyond it leave when it goes down).
 function applySettings(patch) {
   state.settings = saveDrillSettings(patch);
+  replan();
+}
+function replan() {
   const keep = new Set(state.queue.map((c) => c.id));
   const today = sessionCards(keep);
   const inToday = new Set(today.map((c) => c.id));
@@ -920,12 +923,16 @@ onSrsChange(({ source }) => {
   if (!state.flipped) renderCard();
 });
 onPrefsChange(renderAll);
-// Saved decks changed in another tab.
-window.addEventListener('storage', (e) => {
-  if (e.key === 'kanji_nexus_drill_decks') {
+// Saved decks, settings or the day log changed elsewhere (Drive sync, another tab).
+onDrillDataChange(({ what, source }) => {
+  if (source === 'drill') return;
+  if (what === 'decks') {
     state.decks = loadDecks();
     renderControls();
-  }
+  } else if (what === 'settings') {
+    state.settings = loadDrillSettings();
+    replan();
+  } else renderHome();
 });
 const saved = loadSession();
 if (saved) await resume(saved);

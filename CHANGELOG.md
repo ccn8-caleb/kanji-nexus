@@ -7,6 +7,24 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
+## [0.8.1] — 2026-12-16 — Choose what syncs
+
+### Added
+
+- **Choose what syncs with Google Drive:** while syncing, the 💾 panel lists what syncs besides the maps, chosen on each device: **drill progress and streak days** (on, as before), **saved decks** and **drill settings** (both off until you tick them). Turning one off stops syncing it and deletes nothing, on the device or in Drive.
+- **Saved decks sync** when chosen, merged deck by deck: when both devices changed a deck, the later save wins, and a deleted deck stays deleted unless it was saved again later elsewhere.
+- **Drill settings sync** when chosen (new cards a day, the review cap, the streak line): the later change wins. Left off, each device keeps its own limits.
+- **The streak's day log syncs with progress,** merged as every day either device drilled, so a streak carries across devices.
+
+### Fixed
+
+- Synced progress now carries when each card was first started (and whether it came from Anki), so today's new-card count agrees across devices, as decision 001 intended. Before, a card started on one device could count as reviewed rather than started on the other.
+
+### Notes
+
+- The day log, decks and settings share a new Drive file, `kanji-nexus-drill.json`; the parts a device doesn't sync are left as Drive has them. Decks and settings now record when they last changed (older ones count as changed long ago), and deleted decks are remembered (`kanji_nexus_drill_decks_removed`). The choices are `kanji_nexus_gdrive_sync`.
+- Unit tests cover the choices and every merge (`core/drill-sync.js`, 100% of lines), the decks' and settings' change times, and the progress merge keeping the first start.
+
 ## [0.8.0] — 2026-12-16 — The daily drill
 
 The milestone of the SRS drill rework ([decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md)), which names it 0.8.0: daily shares with a schedule per card and direction (0.7.3 and earlier), the drill's home page (0.7.4), decks (0.7.5), component cards (0.7.6), and now feedback about today.
