@@ -43,6 +43,7 @@
           <div class="goal-text">
             <h1 class="goal-title" data-ja="今日の目標" data-en="Today's goal">今日の目標</h1>
             <p class="goal-line" id="goal-line"></p>
+            <p class="goal-streak" id="streak-line" hidden></p>
           </div>
           <div class="goal-actions">
             <button type="button" id="btn-start-session" class="primary-pill-btn goal-start"></button>
@@ -52,6 +53,7 @@
           <div class="progress-track"><div class="progress-fill" id="today-progress-fill"></div></div>
           <span class="progress-text" id="today-progress-text"></span>
         </div>
+        <div class="backlog-note" id="backlog-note" hidden></div>
       </section>
 
       <section class="status-grid" id="srs-status-grid"></section>
@@ -116,6 +118,10 @@
           <label class="daily-field" data-tip-ja="1日の復習の上限。空欄なら上限なし" data-tip-en="Most reviews a day; empty for no cap">
             <span data-ja="復習の上限 / 日" data-en="Review cap / day">復習の上限 / 日</span>
             <input type="number" id="set-review-cap" min="1" max="999" step="1" inputmode="numeric">
+          </label>
+          <label class="daily-field check-field" data-tip-ja="今日の目標と完了画面に連続日数を表示する" data-tip-en="Show how many days in a row you've drilled">
+            <input type="checkbox" id="set-show-streak">
+            <span data-ja="連続日数を表示" data-en="Show streak">連続日数を表示</span>
           </label>
         </div>
       </section>
