@@ -7,6 +7,17 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
+## [0.8.3] — 2026-12-16 — Kanji readings from KANJIDIC2
+
+### Added
+
+- **Clean up this map suggests KANJIDIC2's readings** for kanji that have none, even when no word in the map uses the kanji. They're ticked to apply. Where the map's words also suggest readings (a guess, as before, and not ticked), each kanji offers both and you pick one.
+- **The kanji data carries KANJIDIC2's on and kun readings** (`o` and `k` in each kanji's details), built at deploy time with the rest of the kanji breakdown. The detail files grow by about 60%; the app still only fetches the ones it needs.
+
+### Changed
+
+- **The clean-up says what it couldn't check:** when the dictionary or the kanji data isn't installed, and how many words or kanji it couldn't look up because the data couldn't be reached (offline). Before, a word whose lookup failed offline was left out without a word.
+
 ## [0.8.2] — 2026-12-16 — A quieter drill
 
 ### Changed
