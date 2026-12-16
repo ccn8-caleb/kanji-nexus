@@ -36,7 +36,8 @@
   </header>
 
   <main class="container">
-    <!-- Home: today's goal, Start/Resume, progress, the deck, the forecast and the settings. -->
+    <!-- Home: today's goal and Start/Resume first, then a line of numbers, the deck in one line
+         (Change opens the filters), and What's ahead and the settings, folded. -->
     <div id="drill-home" class="drill-view">
       <section class="goal-card" id="goal-card">
         <div class="goal-head">
@@ -56,12 +57,24 @@
         <div class="backlog-note" id="backlog-note" hidden></div>
       </section>
 
-      <section class="status-grid" id="srs-status-grid"></section>
+      <section class="stat-line" id="srs-status-grid"></section>
 
-      <details class="controls-card" id="drill-controls">
-        <summary class="controls-summary"><span id="controls-summary-text"></span><span class="controls-chevron" data-icon="chevronDown"></span></summary>
+      <!-- The deck in one line; Change opens every filter (a bottom sheet on phones). -->
+      <section class="home-card deck-card" id="drill-controls">
+        <div class="deck-row">
+          <span class="card-heading deck-row-label" data-ja="デッキ" data-en="Deck">デッキ</span>
+          <span class="deck-row-text" id="controls-summary-text"></span>
+          <button type="button" class="tb-btn" id="btn-change-deck" data-ja="変更" data-en="Change">変更</button>
+        </div>
+      </section>
+
+      <div class="modal-backdrop deck-panel" id="deck-panel">
+        <div class="modal-card wide" role="dialog" aria-modal="true" aria-labelledby="deck-panel-title">
+          <div class="modal-title">
+            <span id="deck-panel-title" data-ja="デッキを選ぶ" data-en="Choose the deck">デッキを選ぶ</span>
+            <button type="button" class="icon-btn small" data-close-modal="deck-panel" aria-label="Close"><span data-icon="close"></span></button>
+          </div>
         <div class="controls-body">
-        <div class="card-heading" data-ja="デッキ" data-en="Deck">デッキ</div>
         <div class="deck-list" id="deck-list"></div>
         <div class="controls-row">
           <div class="seg-group" data-tip-ja="同じ語は複数のマップにあっても1枚のカード" data-tip-en="A word in several maps is still one card">
@@ -78,7 +91,6 @@
             <button type="button" class="seg-btn" data-dir="kanji-to-reading" data-ja="漢字 → 読み" data-en="Kanji → Reading">漢字 → 読み</button>
             <button type="button" class="seg-btn" data-dir="reading-to-kanji" data-ja="読み → 漢字" data-en="Reading → Kanji">読み → 漢字</button>
           </div>
-          <button type="button" id="btn-toggle-cram" class="tb-btn" data-tip-ja="今日の分を超えて、期限前のカードや新しいカードも練習" data-tip-en="Go beyond today's cards: cards not due yet and new ones"></button>
         </div>
         <div class="controls-row filter-row">
           <div class="seg-group" data-tip-ja="このデッキの向きでの学習状況" data-tip-en="How far along each card is, in this deck's direction">
@@ -98,18 +110,34 @@
           </label>
         </div>
         <div class="tag-filter-row" id="drill-tag-pills"></div>
+        <div class="deck-panel-foot">
+          <button type="button" id="btn-toggle-cram" class="tb-btn" data-tip-ja="今日の分を超えて、期限前のカードや新しいカードも練習" data-tip-en="Go beyond today's cards: cards not due yet and new ones"></button>
+          <button type="button" class="tb-btn primary" data-close-modal="deck-panel" data-ja="完了" data-en="Done">完了</button>
         </div>
-      </details>
+        </div>
+        </div>
+      </div>
 
-      <section class="home-card forecast-card" id="forecast-card">
-        <div class="card-heading" data-ja="これから" data-en="What's ahead">これから</div>
-        <p class="forecast-line" id="forecast-started"></p>
+      <details class="home-card forecast-card" id="forecast-card">
+        <summary class="fold-summary">
+          <span class="fold-text">
+            <span class="card-heading" data-ja="これから" data-en="What's ahead">これから</span>
+            <span class="forecast-line" id="forecast-started"></span>
+          </span>
+          <span class="controls-chevron" data-icon="chevronDown"></span>
+        </summary>
         <div class="forecast-chart" id="forecast-chart"></div>
         <p class="forecast-note" id="forecast-note"></p>
-      </section>
+      </details>
 
-      <section class="home-card settings-card" id="drill-settings">
-        <div class="card-heading" data-ja="設定（このデバイス）" data-en="Settings (this device)">設定（このデバイス）</div>
+      <details class="home-card settings-card" id="drill-settings">
+        <summary class="fold-summary">
+          <span class="fold-text">
+            <span class="card-heading" data-ja="設定" data-en="Settings">設定</span>
+            <span class="forecast-line" id="settings-summary"></span>
+          </span>
+          <span class="controls-chevron" data-icon="chevronDown"></span>
+        </summary>
         <div class="controls-row daily-row">
           <label class="daily-field" data-tip-ja="1日に始める新しいカードの数" data-tip-en="New cards to start each day">
             <span data-ja="新規 / 日" data-en="New / day">新規 / 日</span>
@@ -124,7 +152,7 @@
             <span data-ja="連続日数を表示" data-en="Show streak">連続日数を表示</span>
           </label>
         </div>
-      </section>
+      </details>
     </div>
 
     <!-- Session: one card at a time. -->
@@ -139,6 +167,17 @@
       </section>
 
       <section id="card-stage"></section>
+
+      <!-- A revealed card's details: everything beyond the answer (a bottom sheet on phones). -->
+      <div class="modal-backdrop card-details" id="card-details">
+        <div class="modal-card wide" role="dialog" aria-modal="true" aria-labelledby="card-details-title">
+          <div class="modal-title">
+            <span id="card-details-title"></span>
+            <button type="button" class="icon-btn small" data-close-modal="card-details" aria-label="Close"><span data-icon="close"></span></button>
+          </div>
+          <div class="cd-body" id="card-details-body"></div>
+        </div>
+      </div>
     </div>
   </main>
 

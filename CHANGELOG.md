@@ -7,6 +7,15 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
+## [0.8.2] — 2026-12-16 — A quieter drill
+
+### Changed
+
+- **The card shows only the answer after the reveal:** the kanji or word, its reading and meaning, the tags and the rating buttons. The rest (the 部首 line, notes, examples, Connected Compounds, Constituent Kanji, the dictionary links and **View in Map**) is under **Details**, a window over the card (a bottom sheet on phones). Opening Details never flips or rates the card, and the rating keys wait until it's closed. **D** opens and closes it; Escape closes it too.
+- **The drill's home page leads with today's goal and Start.** The numbers sit on one line under it.
+- **The deck is one line** ("This map · All · Kanji → Reading") with **Change**, which opens every filter, the saved decks and **Practice ahead** in one panel (a bottom sheet on phones).
+- **What's ahead and Settings are folded** until you open them, each with a one-line summary showing. Nothing was removed.
+
 ## [0.8.1] — 2026-12-16 — Choose what syncs
 
 ### Added
