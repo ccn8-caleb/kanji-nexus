@@ -1,9 +1,13 @@
 // SRS Drill page: SM-2 flashcards over the kanji and words in the shared graph.
 // Progress lives in its own storage key (core/srs.js); vocabulary is never modified here.
 //
-// Two views: the home page (today's goal, Start/Resume, today's progress, the deck's
-// filters, the forecast and the daily settings), where the page opens, and the session
-// (one card at a time). Returning from "View in map" goes straight back to the session.
+// Two views: the home page, where the page opens, and the session (one card at a time).
+// The home page leads with today's goal and Start/Resume, then today's numbers in one
+// line, the deck in one line (Change opens every filter and Practice ahead, a bottom
+// sheet on phones), and What's ahead and the settings, folded. A revealed card shows the
+// answer and the ratings; the rest (部首, compounds, kanji, examples, dictionaries, View
+// in map) is under Details (D), a pop-up or a bottom sheet. Returning from "View in map"
+// goes straight back to the session.
 //
 // A session is today's share of the deck (core/srs.js planToday): the reviews that are
 // due, up to the daily review cap, then up to the day's new cards. Practice ahead drills
@@ -27,11 +31,11 @@ import { GRAMMAR_TAGS, LINK_TYPES, dictionaryLinks } from '../core/constants.js'
 import { escapeHtml, isKanji, joinReadings } from '../c8/web-core/util.js';
 import { loadSrs, saveSrs, resetSrs, onSrsChange, onDrillDataChange, freshRecord, nextSm2, srsKey, isNew, planToday, loadDrillSettings, saveDrillSettings, todayProgress, forecast, forecastSummary, dayOf, dayStart } from '../core/srs.js';
 import { t, tr, onPrefsChange, applyStaticText, getLang } from '../c8/web-core/prefs.js';
-import { isTyping, isCompact, onCompactChange, toast } from '../c8/web-core/ui.js';
+import { isTyping, toast, openModal, closeModal, anyModalOpen } from '../c8/web-core/ui.js';
 import { initPage, navigate, openInMap, DRILL_SESSION_KEY } from '../core/hub.js';
 import { buildGraph } from '../core/graph.js';
 import { examplesHtml } from '../core/examples.js';
-import { openKanjiPopup, isKanjiPopupOpen } from '../core/kanji-popup.js';
+import { openKanjiPopup } from '../core/kanji-popup.js';
 import { loadBasics, loadDetail, cachedBasics, cachedDetail, componentInfo, glyph, sharedComponents, componentCard, radicalLine, lookupTarget } from '../core/kanji-info.js';
 import { activityDays, streak, loadDays, logDay, milestoneCounts, milestonesCrossed, emptyStats, cleanStats, addRating, accuracy, backlog } from '../core/progress.js';
 import { cleanFilters, sameFilters, deckContext, inDeck as matchesDeck, loadDecks, saveDecks, addDeck, removeDeck, STATUSES, MASTERED_DAYS } from '../core/decks.js';
@@ -241,12 +245,16 @@ function renderStatus() {
     rec.interval >= MASTERED_DAYS ? mastered++ : learning++;
   }
   const n = state.settings.newPerDay;
-  const box = (label, value, color) => `<div class="stat-box"><span class="stat-label">${label}</span><span class="stat-num" style="color: var(${color});">${value}</span></div>`;
+  const en = getLang() === 'en';
+  const item = (value, ja, label, color) => {
+    const num = `<span class="stat-num" style="color: var(${color});">${value}</span>`;
+    return `<span class="stat-item stat-box">${en ? `${num}${label}` : `${ja} ${num}`}</span>`;
+  };
   $('srs-status-grid').innerHTML =
-    box(t('本日の復習', 'Reviews Today'), today.reviews.length, '--accent-primary') +
-    box(t(`本日の新規（1日${n}枚）`, `New Today (${n} a day)`), today.fresh.length, '--accent-purple') +
-    box(t('学習中', 'Learning'), learning, '--accent-amber') +
-    box(t('定着済 (7日以上)', 'Mastered (7d+)'), mastered, '--accent-secondary');
+    item(today.reviews.length, '本日の復習', 'reviews today', '--accent-primary') +
+    item(today.fresh.length, `本日の新規（1日${n}枚）`, `new today (${n} a day)`, '--accent-purple') +
+    item(learning, '学習中', 'learning', '--accent-amber') +
+    item(mastered, '定着（7日以上）', 'mastered (7d+)', '--accent-secondary');
 }
 
 // The home page: today's goal and the button that starts or resumes the session.
@@ -434,16 +442,18 @@ function renderControls() {
     .join('');
   renderDeckPicker();
 
-  // One-line summary shown on phones while the filters are folded away: the saved deck's
-  // name, or the filters.
+  // The deck in one line (the filters open with Change): the saved deck's name, or the
+  // filters.
   const named = state.decks.find(isCurrentDeck);
-  const deck = { all: t('すべて', 'All'), word: t('熟語', 'Words'), kanji: t('漢字', 'Kanji'), component: t('部品', 'Components') }[state.deckType];
-  const dir = state.direction === 'kanji-to-reading' ? t('漢字→読み', 'Kanji→Reading') : t('読み→漢字', 'Reading→Kanji');
+  const deck = { all: t('すべて', 'All'), word: t('熟語', 'Compounds'), kanji: t('親漢字', 'Primary kanji'), component: t('部品', 'Components') }[state.deckType];
+  const dir = state.direction === 'kanji-to-reading' ? t('漢字 → 読み', 'Kanji → Reading') : t('読み → 漢字', 'Reading → Kanji');
   const tag = state.tags.map((id) => ` · ${tr(GRAMMAR_TAGS.find((g) => g.id === id))}`).join('');
-  const scopeLabel = scope === 'all' ? t('全マップ', 'All maps') : otherMap?.name || store.currentMap?.name || '';
+  const scopeLabel = scope === 'all' ? t('全マップ', 'All maps') : otherMap?.name || t('このマップ', 'This map');
   const status = state.status === 'all' ? '' : ` · ${statusLabel(state.status)}`;
   const parts = `${scopeLabel} · ${deck} · ${dir}${tag}${status}${state.cluster ? ` · ${state.cluster.slice(2)}…` : ''}${state.component ? ` · ${state.component}` : ''}`;
-  $('controls-summary-text').textContent = `${named ? named.name : parts}${state.practiceAll ? ` · ${t('先取り', 'Ahead')}` : ` · ${t(`新規${state.settings.newPerDay}/日`, `${state.settings.newPerDay} new/day`)}`}`;
+  $('controls-summary-text').textContent = `${named ? named.name : parts}${state.practiceAll ? ` · ${t('先取り練習', 'Practice ahead')}` : ''}`;
+  const cap = state.settings.reviewCap;
+  $('settings-summary').textContent = t(`新規 1日${state.settings.newPerDay}枚・復習の上限 ${cap ? `${cap}枚` : 'なし'}`, `${state.settings.newPerDay} new a day · review cap ${cap ?? 'none'}`);
 
   // In a session: today's progress ("8 / 22 today", every deck, as the daily limits
   // count it). Practice ahead goes past today's share, so it counts its own cards.
@@ -551,8 +561,8 @@ function kanjiNode(label) {
   return null;
 }
 
-// A component card's back: its name and meaning, radical number and strokes, the kanji
-// in scope that contain it (each opens the kanji pop-up), and where to look it up.
+// A component card's details: radical number and strokes, the kanji in scope that
+// contain it (each opens the kanji pop-up), and where to look it up.
 function renderComponentBack(card) {
   const basics = cachedBasics();
   const facts = [card.n ? t(`部首 第${card.n}`, `Radical no. ${card.n}`) : '', card.strokes ? t(`${card.strokes}画`, `${card.strokes} strokes`) : ''].filter(Boolean).join(' · ');
@@ -561,20 +571,13 @@ function renderComponentBack(card) {
   const boxes = [box(t(`この部品を含む漢字 (${kanji.length})`, `Kanji containing it (${kanji.length})`), kanji.map(kanjiChip).join(''))];
   if (target?.links.length) boxes.push(box(t('部品を調べる', 'Look up the component'), linkChips(target.links)));
   return `
-    <div class="answer-divider"></div>
-    <div class="answer-panel">
-      <div class="answer-main-row">
-        <div class="answer-reading" lang="ja">${escapeHtml(card.name || card.meaning || t('名前未登録', 'No name in the data'))}</div>
-        ${card.name && card.meaning ? `<div class="answer-meaning" lang="en">${escapeHtml(card.meaning)}</div>` : ''}
-        ${facts ? `<div class="answer-radical">${facts}</div>` : ''}
-      </div>
-      <div class="context-grid">${boxes.join('')}</div>
-    </div>`;
+    ${facts ? `<div class="answer-radical">${facts}</div>` : ''}
+    <div class="context-grid">${boxes.join('')}</div>`;
 }
 
-// The 部首 line on a kanji card's back, from the breakdown data. The kanji's detail file
-// is usually loaded ahead (preloadDetails); when it isn't, it's loaded now and the card
-// redrawn if it's still the one showing.
+// The 部首 line in a kanji card's details, from the breakdown data. The kanji's detail
+// file is usually loaded ahead (preloadDetails); when it isn't, it's loaded now and the
+// details redrawn if they're still showing that card.
 function radicalLineHtml(card) {
   const basics = cachedBasics();
   if (!basics) return '';
@@ -582,7 +585,7 @@ function radicalLineHtml(card) {
   if (detail === undefined) {
     loadDetail(card.label)
       .then(() => {
-        if (state.flipped && state.queue[0] === card && cachedDetail(card.label) !== undefined) renderCard();
+        if (state.flipped && state.queue[0] === card && cachedDetail(card.label) !== undefined && isDetailsOpen()) renderDetails(card);
       })
       .catch(() => {});
     return '';
@@ -594,7 +597,36 @@ function radicalLineHtml(card) {
   }</div>`;
 }
 
+// The answer under a revealed card: the reading (or the kanji, Reading → Kanji) and the
+// meaning. Everything else is under Details (detailsHtml).
 function renderBack(card) {
+  if (card.kind === 'component') {
+    return `
+    <div class="answer-divider"></div>
+    <div class="answer-panel">
+      <div class="answer-main-row">
+        <div class="answer-reading" lang="ja">${escapeHtml(card.name || card.meaning || t('名前未登録', 'No name in the data'))}</div>
+        ${card.name && card.meaning ? `<div class="answer-meaning" lang="en">${escapeHtml(card.meaning)}</div>` : ''}
+      </div>
+    </div>`;
+  }
+  const reveal =
+    state.direction === 'kanji-to-reading'
+      ? `<div class="answer-reading">${escapeHtml(card.reading || t('読み未登録', 'No reading saved'))}</div>`
+      : `<div class="answer-kanji-reveal">${tappableKanji(card.label)}</div>`;
+  return `
+    <div class="answer-divider"></div>
+    <div class="answer-panel">
+      <div class="answer-main-row">
+        ${reveal}
+        ${card.meaning && state.direction === 'kanji-to-reading' ? `<div class="answer-meaning">${escapeHtml(card.meaning)}</div>` : ''}
+      </div>
+    </div>`;
+}
+
+// A revealed card's details (the Details pop-up): the note, the 部首 line, examples, the
+// kanji or compounds around it, where to look it up, and View in map.
+function detailsHtml(card) {
   if (card.kind === 'component') return renderComponentBack(card);
   const g = card.graph || store.graph; // context from the map the card came from
   const boxes = [];
@@ -624,22 +656,29 @@ function renderBack(card) {
   }
   boxes.push(box(t('外部辞書', 'Dictionary Lookup'), linkChips(dictionaryLinks(card.label, card.kind))));
 
-  const reveal =
-    state.direction === 'kanji-to-reading'
-      ? `<div class="answer-reading">${escapeHtml(card.reading || t('読み未登録', 'No reading saved'))}</div>`
-      : `<div class="answer-kanji-reveal">${tappableKanji(card.label)}</div>`;
   return `
-    <div class="answer-divider"></div>
-    <div class="answer-panel">
-      <div class="answer-main-row">
-        ${reveal}
-        ${card.meaning && state.direction === 'kanji-to-reading' ? `<div class="answer-meaning">${escapeHtml(card.meaning)}</div>` : ''}
-        ${card.notes && state.direction === 'kanji-to-reading' ? `<div class="answer-note">${escapeHtml(card.notes)}</div>` : ''}
-        ${card.kind === 'kanji' ? radicalLineHtml(card) : ''}
-      </div>
-      ${card.examples?.length ? `<div class="answer-examples">${examplesHtml(card.examples, card.label, { limit: 2 })}</div>` : ''}
-      <div class="context-grid">${boxes.join('')}</div>
-    </div>`;
+    ${card.notes && state.direction === 'kanji-to-reading' ? `<div class="answer-note">${escapeHtml(card.notes)}</div>` : ''}
+    ${card.kind === 'kanji' ? radicalLineHtml(card) : ''}
+    ${card.examples?.length ? `<div class="answer-examples">${examplesHtml(card.examples, card.label, { limit: 2 })}</div>` : ''}
+    <div class="context-grid">${boxes.join('')}</div>
+    <div class="cd-actions"><button type="button" class="jump-map-btn" data-jump-id="${escapeHtml(card.id)}">${icon('map')}${t('マップで確認', 'View in Map')}</button></div>`;
+}
+
+const isDetailsOpen = () => $('card-details').classList.contains('open');
+
+// Details for the card showing (after the reveal). Opening it never flips or rates; while
+// it's open, the drill's keys wait (D or Escape closes it).
+function openDetails() {
+  const card = state.queue[0];
+  if (!card || !state.flipped) return;
+  renderDetails(card);
+  openModal('card-details');
+  $('card-details').querySelector('[data-close-modal]').focus({ preventScroll: true });
+}
+function renderDetails(card) {
+  const kind = { kanji: t('親漢字', 'Primary Kanji'), word: t('熟語・語彙', 'Compound / Vocab'), component: t('部品', 'Component') }[card.kind];
+  $('card-details-title').innerHTML = `<span lang="ja">${escapeHtml(card.label)}</span> · ${escapeHtml(t('詳細', 'Details'))} <span class="srs-state-badge">${escapeHtml(kind)}</span>`;
+  $('card-details-body').innerHTML = detailsHtml(card);
 }
 
 // The kanji pop-up's breakdown needs a small data file per block of kanji, which the
@@ -708,7 +747,7 @@ function renderCard() {
           <span class="type-badge ${{ kanji: 'primary', word: 'secondary', component: 'component' }[card.kind]}">${{ kanji: t('親漢字', 'Primary Kanji'), word: t('熟語・語彙', 'Compound / Vocab'), component: t('部品', 'Component') }[card.kind]}</span>
           <span class="srs-state-badge">${status}</span>
         </div>
-        ${card.kind === 'component' ? '' : `<button type="button" class="jump-map-btn" data-jump-id="${escapeHtml(card.id)}">${icon('map')}${t('マップで確認', 'View in Map')}</button>`}
+        ${state.flipped ? `<button type="button" class="details-btn" data-action="details" aria-haspopup="dialog">${icon('more')}${t('詳細', 'Details')}<span class="rate-key"> (D)</span></button>` : ''}
       </div>
       <div class="card-center" data-action="flip">${front}</div>
       ${state.flipped ? renderBack(card) : ''}
@@ -737,6 +776,7 @@ function flip() {
 function rate(quality) {
   const card = state.queue.shift();
   if (!card) return;
+  closeModal('card-details');
   const first = !state.reviewed.has(card.id);
   const wasNew = isNew(state.srs[keyOf(card)]);
   const before = { ...milestoneCounts(state.srs), streak: streakNow().current };
@@ -773,6 +813,7 @@ document.querySelector('main').addEventListener('click', (e) => {
   const pop = e.target.closest('[data-kanji-pop]');
   if (pop) {
     const card = state.queue[0];
+    closeModal('card-details'); // one window at a time: the kanji's replaces the card's
     return openKanjiPopup(pop.dataset.kanjiPop, { graph: card?.graph || store.graph, openInMap: leaveForMap });
   }
   const jump = e.target.closest('[data-jump-id]');
@@ -782,6 +823,7 @@ document.querySelector('main').addEventListener('click', (e) => {
 
   const action = e.target.closest('[data-action]')?.dataset.action;
   if (action === 'flip') return flip();
+  if (action === 'details') return openDetails();
   if (action === 'start') return showView('session');
   if (action === 'home') return showView('home');
   if (action === 'cram-now') return refilter({ practiceAll: true }).then(() => showView('session'));
@@ -801,7 +843,11 @@ document.querySelector('main').addEventListener('click', (e) => {
   const status = e.target.closest('[data-status]')?.dataset.status;
   if (status) return refilter({ status });
   const deckId = e.target.closest('[data-deck-id]')?.dataset.deckId;
-  if (deckId) return applyDeck(state.decks.find((d) => d.id === deckId));
+  if (deckId) {
+    closeModal('deck-panel'); // a saved deck is a whole choice
+    return applyDeck(state.decks.find((d) => d.id === deckId));
+  }
+  if (e.target.closest('#btn-change-deck')) return openModal('deck-panel');
   const del = e.target.closest('[data-delete-deck]')?.dataset.deleteDeck;
   if (del) return deleteDeck(del);
   if (e.target.closest('#btn-save-deck')) return saveCurrentDeck();
@@ -884,8 +930,17 @@ $('btn-reset-srs').addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', (e) => {
-  // With a kanji's details open, keys belong to it: no flipping or rating behind it.
-  if (state.view !== 'session' || isTyping() || !state.queue.length || isKanjiPopupOpen()) return;
+  if (state.view !== 'session' || isTyping() || !state.queue.length || e.ctrlKey || e.metaKey || e.altKey) return;
+  // D opens a revealed card's details, and closes them again.
+  if (e.key === 'd' || e.key === 'D') {
+    if (isDetailsOpen()) closeModal('card-details');
+    else if (state.flipped && !anyModalOpen()) openDetails();
+    else return;
+    return e.preventDefault();
+  }
+  // With a window open (Details, a kanji's details), keys belong to it: no flipping or
+  // rating behind it.
+  if (anyModalOpen()) return;
   if (e.code === 'Space' || e.key === 'Enter') {
     if (!state.flipped) {
       e.preventDefault();
@@ -898,16 +953,6 @@ document.addEventListener('keydown', (e) => {
 });
 
 // New or edited vocabulary (this tab via import, or another tab) re-syncs the deck.
-// Filters are always open on desktop and folded behind the summary on phones.
-const controls = $('drill-controls');
-const syncControls = () => (controls.open = !isCompact());
-onCompactChange(syncControls);
-syncControls();
-// Picking a filter on a phone folds the panel again so the card is back in view.
-controls.addEventListener('click', (e) => {
-  if (isCompact() && e.target.closest('[data-deck-type], [data-dir], [data-deck-id]')) controls.open = false;
-});
-
 store.subscribe(({ reason }) => {
   // Another map opened (switcher, another tab): a "this map" session belongs to the old
   // one. A deck on a named map keeps it.

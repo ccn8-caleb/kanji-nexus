@@ -174,52 +174,116 @@ body {
   font-size: 12px;
 }
 
-/* ================= SRS STATUS STRIP ================= */
-.status-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-}
-
-@media (max-width: 640px) {
-  .status-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-.stat-box {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  padding: 11px 14px;
-  box-shadow: var(--shadow-sm);
+/* ================= TODAY'S NUMBERS (one line) ================= */
+.stat-line {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.stat-label {
-  font-size: 11px;
-  font-weight: 700;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  padding: 0 4px;
+  font-size: 13px;
   color: var(--text-muted);
 }
-
+.stat-item {
+  white-space: nowrap;
+}
 .stat-num {
-  font-size: 22px;
   font-weight: 800;
-  line-height: 1.15;
+  font-size: 15px;
+  margin-right: 3px;
 }
 
 /* ================= DECK CONTROLS ================= */
-.controls-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  padding: 12px 14px;
-  box-shadow: var(--shadow-sm);
+/* The deck in one line, with Change (the filters open in #deck-panel). */
+.deck-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.deck-row-label {
+  flex: none;
+}
+.deck-row-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deck-panel .modal-card {
+  max-width: 760px;
+}
+.deck-panel-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* What's ahead and the settings: folded, with a one-line summary. */
+.fold-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  list-style: none;
+  cursor: pointer;
+}
+.fold-summary::-webkit-details-marker {
+  display: none;
+}
+.fold-text {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 2px;
+  min-width: 0;
+}
+details[open] > .fold-summary .controls-chevron {
+  transform: rotate(180deg);
+}
+details.home-card:not([open]) {
+  gap: 0;
+}
+.settings-card .forecast-line {
+  color: var(--text-muted);
+}
+
+/* A revealed card's details (#card-details): the boxes that used to sit under the answer. */
+.card-details .modal-card {
+  max-width: 720px;
+}
+.cd-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cd-body .answer-radical,
+.cd-body .answer-note {
+  text-align: left;
+}
+.cd-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.details-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-elevated);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.details-btn .icon {
+  width: 14px;
+  height: 14px;
 }
 
 .controls-row {
@@ -880,10 +944,7 @@ body {
   justify-content: center;
 }
 
-/* ================= COLLAPSIBLE CONTROLS ================= */
-.controls-summary {
-  display: none;
-}
+/* The deck's filters, in #deck-panel */
 .controls-body {
   display: flex;
   flex-direction: column;
@@ -903,49 +964,13 @@ body {
     gap: 10px;
   }
 
-  /* Four small counters in one row instead of a 2×2 block. */
-  .status-grid {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
+  .stat-line {
+    gap: 2px 12px;
+    font-size: 12px;
   }
-  .stat-box {
-    padding: 6px 8px;
-    border-radius: 10px;
-  }
-  .stat-label {
-    font-size: 9.5px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .stat-num {
-    font-size: 18px;
-  }
-
-  .controls-card {
-    padding: 0;
-    gap: 0;
-  }
-  .controls-summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 14px;
-    font-size: 13px;
-    font-weight: 700;
-    list-style: none;
-    cursor: pointer;
-  }
-  .controls-summary::-webkit-details-marker {
-    display: none;
-  }
-  .controls-card[open] .controls-chevron {
-    transform: rotate(180deg);
-  }
-  .controls-body {
-    padding: 4px 12px 12px;
+  .deck-panel-foot .tb-btn,
+  .details-btn {
+    min-height: 38px;
   }
   .seg-btn {
     min-height: 38px;
