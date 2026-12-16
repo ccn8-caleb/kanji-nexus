@@ -20,17 +20,22 @@
     },
     {
       "path": "drill.html",
-      "ready": ".flashcard",
+      "ready": "#forecast-bars",
       "steps": [
         { "see": "#srs-status-grid .stat-box", "min": 4 },
-        { "see": "#set-new-per-day", "only": "desktop" },
+        { "see": "#forecast-bars .fc-bar", "min": 30 },
+        { "see": "#set-new-per-day" },
+        { "click": "#btn-start-session" },
+        { "see": ".flashcard" },
         { "click": ".reveal-btn-full" },
         { "see": ".rate-btn", "min": 4 },
         { "click": ".kanji-tap" },
         { "see": "#kanji-popup.open .kp-char" },
         { "click": "#kanji-popup [data-close-modal]" },
         { "click": ".rate-good" },
-        { "see": ".reveal-btn-full" }
+        { "see": ".reveal-btn-full" },
+        { "click": "#btn-drill-home" },
+        { "see": "#btn-start-session" }
       ]
     },
     {

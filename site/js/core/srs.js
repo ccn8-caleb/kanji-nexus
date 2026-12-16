@@ -264,3 +264,25 @@ export function forecast({ keys, records, newPerDay, now = Date.now(), days = 30
   if (unseen > leftToday) allStartedIn = newPerDay > 0 ? Math.ceil((unseen - leftToday) / newPerDay) : null;
   return { unseen, allStartedIn, perDay };
 }
+
+// Today's progress for the drill's home page and the session ("8 / 22 today"): cards
+// done today (started and reviewed, in every deck, as the daily limits count them) and
+// what today's plan for this deck still holds. `plan` is planToday's result.
+export function todayProgress(plan) {
+  const done = plan.done.started + plan.done.reviewed;
+  const left = plan.reviews.length + plan.fresh.length;
+  return { done, left, total: done + left };
+}
+
+// The forecast's headline numbers: its busiest day (index into perDay; the first if
+// several tie) and the average reviews a day, rounded.
+export function forecastSummary({ perDay }) {
+  let peak = 0;
+  let peakDay = 0;
+  let sum = 0;
+  perDay.forEach((d, i) => {
+    sum += d.reviews;
+    if (d.reviews > peak) [peak, peakDay] = [d.reviews, i];
+  });
+  return { peak, peakDay, average: perDay.length ? Math.round(sum / perDay.length) : 0 };
+}

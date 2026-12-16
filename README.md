@@ -11,9 +11,9 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img alt="Version 0.6.9" src="https://img.shields.io/badge/version-0.6.9-2563eb"></a>
+  <a href="CHANGELOG.md"><img alt="Version 0.7.4" src="https://img.shields.io/badge/version-0.7.4-2563eb"></a>
   <a href="https://github.com/ccn8-caleb/kanji-nexus/actions/workflows/static.yml"><img alt="CI" src="https://github.com/ccn8-caleb/kanji-nexus/actions/workflows/static.yml/badge.svg?branch=master"></a>
-  <a href="#tests-and-coverage"><img alt="Coverage 95%" src="https://img.shields.io/badge/coverage-95%25-10b981"></a>
+  <a href="#tests-and-coverage"><img alt="Coverage 96%" src="https://img.shields.io/badge/coverage-96%25-10b981"></a>
   <a href="#browsers-and-pwa"><img alt="PWA: installable, offline" src="https://img.shields.io/badge/PWA-installable%20%C2%B7%20offline-10b981"></a>
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-64748b"></a>
 </p>
@@ -35,9 +35,9 @@
 
 | | |
 | --- | --- |
-| **Version** | 0.7.0 (alpha), live at [kanjinexus.concatn8.com](https://kanjinexus.concatn8.com) |
-| **Tests** | 79 unit tests, plus Go tests for the build tool (52% of its statements). Coverage of the 10 app modules they load: **95% of lines**, 89% of branches, 95% of functions. The pages themselves have no automated tests yet. [Details](#tests-and-coverage) |
-| **Browsers** | Checked in Chrome on desktop. Others not checked yet. [Details](#browsers-and-pwa) |
+| **Version** | 0.7.4 (alpha). The live app at [kanjinexus.concatn8.com](https://kanjinexus.concatn8.com) updates when a release reaches `master`. |
+| **Tests** | 82 unit tests, plus Go tests for the build tool (52% of its statements). Coverage of the 10 app modules they load: **96% of lines**, 89% of branches, 96% of functions. The pages are exercised by the browser tests. [Details](#tests-and-coverage) |
+| **Browsers** | Tested automatically in Chrome, Edge, Chromium, Firefox and WebKit, at desktop and phone sizes. Real Safari and real phones not checked yet. [Details](#browsers-and-pwa) |
 | **PWA** | Installable, and every page works offline after one visit |
 | **Your data** | Stays in your browser. Optional sync to a hidden folder in your own Google Drive |
 
@@ -90,11 +90,12 @@ Kanji Nexus turns your vocabulary notebook into a connected map. Each kanji is a
 
 ### Drill sessions
 
-* **A session is today's share** of the cards the filters pick: the reviews that are due (most overdue first), then the day's new cards. **New / day** (default 10) and **Review cap / day** (default none) are in the drill's options and apply to the whole drill on this device, whatever you filter, so switching decks can't start extra new cards. Changing them updates the session in place. A drill day starts at 4:00, so a session after midnight counts for the evening before. When today's share is done, the drill says what tomorrow brings; **Practice ahead** goes on past the limits, with cards not due yet and new ones.
+* **The drill opens on its home page:** today's goal (the reviews and new cards still to do), **Start** or **Resume**, today's progress ("8 / 22 today", counting every deck), the deck's filters, what's ahead and the daily settings. What's ahead is a forecast for the deck at your **New / day**: the day every card will have been started, and the reviews expected on each of the next 30 days if they go well (as a chart, or a table under it). **Home** in a session goes back to it; the session is kept.
+* **A session is today's share** of the cards the filters pick: the reviews that are due (most overdue first), then the day's new cards. **New / day** (default 10) and **Review cap / day** (default none) are in the home page's settings and apply to the whole drill on this device, whatever you filter, so switching decks can't start extra new cards. Changing them updates the session in place. A drill day starts at 4:00, so a session after midnight counts for the evening before. When today's share is done, the drill says what tomorrow brings; **Practice ahead** goes on past the limits, with cards not due yet and new ones.
 * **Each direction has its own schedule:** answering Kanji → Reading doesn't move the Reading → Kanji card, and the other way round. Progress from before 0.8.0 is Kanji → Reading's.
 * How the drill is designed, and why: [decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md).
 * A drill session (queue, current card, count) is saved after every step and lasts until you finish it or press **Restart**. Leaving the page, reloading or closing the app doesn't lose it; changing the filters starts a new session.
-* **View in map** on a card opens the map with a **Back to drill** button that returns to the same card.
+* **View in map** on a card opens the map with a **Back to drill** button that returns to the same card (straight to the session, not the home page).
 * **Restart** starts the session over; **Reset SRS progress** (header) erases your review history.
 
 ### Dictionary
@@ -221,7 +222,7 @@ node --test --experimental-test-coverage \
   --test-coverage-exclude='tests/**' --test-coverage-exclude='site/js/c8/**' tests/*.test.mjs
 ```
 
-The tests cover the pure modules (`schema` with the v1 migration, `graph` with clusters, `ops`, `srs` with the daily plan and forecast, `examples`, `kanji-info`, `anki-parse` from text exports to the doc, `version`), the breakdown's HTML (`breakdown-view`) and progress storage, with a small DOM stub (`tests/dom-stub.mjs`), and check that `site/data` is in canonical form. Coverage on 2026-12-16:
+The tests cover the pure modules (`schema` with the v1 migration, `graph` with clusters, `ops`, `srs` with the daily plan, today's progress, the forecast and change notifications, `examples`, `kanji-info`, `anki-parse` from text exports to the doc, `version`), the breakdown's HTML (`breakdown-view`) and progress storage, with a small DOM stub (`tests/dom-stub.mjs`), and check that `site/data` is in canonical form. Coverage on 2026-12-16 (0.7.4):
 
 | Module | Lines | Branches | Functions |
 | --- | ---: | ---: | ---: |
@@ -231,11 +232,11 @@ The tests cover the pure modules (`schema` with the v1 migration, `graph` with c
 | `core/ops.js` | 100% | 96% | 100% |
 | `core/kanji-info.js` | 80% | 98% | 73% |
 | `core/breakdown-view.js` | 92% | 79% | 90% |
-| `core/srs.js` | 93% | 79% | 85% |
+| `core/srs.js` | 99% | 84% | 97% |
 | `core/version.js` | 100% | 50% | 100% |
 | `core/examples.js` | 100% | 99% | 100% |
 | `import/anki-parse.js` | 99% | 85% | 100% |
-| **All 10** | **95%** | **89%** | **95%** |
+| **All 10** | **96%** | **89%** | **96%** |
 
 The pages, the store, sync and the map canvas (25 more modules) aren't unit-tested. The shared modules in `site/js/c8/` are tested in concatn8-modules. Add a test with every change to the modules above.
 
@@ -300,7 +301,8 @@ site/
     db.js          IndexedDB wrapper (maps + workspace), in-memory fallback
     maps-ui.js     map switcher, Manage maps dialog, downloads
     examples.js    example sentences: normalise, highlight, attach to the words a sentence contains
-    srs.js         SM-2 scheduling and progress storage, the daily plan and forecast
+    srs.js         SM-2 scheduling and progress storage, the daily plan, today's progress
+                   and the forecast
     hub.js         Kanji Nexus's side of the page shell: deep links, Back to drill, map
                    switcher, its Data panel blocks, Anki import, sync plugins
     kanji-info.js  kanji breakdown: 部首 and component names, kanji sharing a component
@@ -360,6 +362,7 @@ Maps live in **IndexedDB** (database `kanji-nexus`): store `maps` (one record pe
 | `kanji_nexus_drill_settings` | `{ newPerDay, reviewCap, showStreak }`: the drill's daily settings (this device) |
 | `kanji_nexus_drill_session` | the saved drill session (`v: 2`; filters, queue of node IDs, count, flipped). Sessions from before 0.8.0 are dropped once |
 | `kanji_nexus_return_to` | *sessionStorage*: this tab's map was opened from the drill (shows **Back to drill**) |
+| `kanji_nexus_drill_view` | *sessionStorage*: the drill was left for the map mid-session, so it reopens on the session, not its home page |
 | `kanji_nexus_lang` / `kanji_nexus_theme` | interface preferences |
 | `kanji_nexus_map_view` | map toggles (reveal all, readings, auto-link, auto-create) |
 | `kanji_nexus_map_camera:<map id>` | last position and zoom of each map on this device |

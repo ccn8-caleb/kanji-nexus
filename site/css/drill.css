@@ -15,6 +15,145 @@ body {
   gap: 16px;
 }
 
+/* ================= HOME PAGE ================= */
+.drill-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.drill-view[hidden] {
+  display: none;
+}
+
+.goal-card,
+.home-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.goal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.goal-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.goal-line {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.goal-start {
+  min-height: 42px;
+  padding: 10px 20px;
+  font-size: 14px;
+}
+
+.card-heading {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+
+/* Forecast: reviews a day for 30 days, one bar a day (one series, one hue). */
+.forecast-line,
+.forecast-note {
+  margin: 0;
+  font-size: 13px;
+}
+.forecast-note {
+  color: var(--text-muted);
+}
+.fc-plot {
+  position: relative;
+  padding-left: 30px;
+}
+.fc-max {
+  position: absolute;
+  left: 0;
+  top: -2px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.fc-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 96px;
+  border-bottom: 1px solid var(--border-color);
+}
+.fc-bar {
+  flex: 1;
+  min-width: 0;
+  height: var(--h);
+  min-height: 1px;
+  background: var(--accent-primary);
+  opacity: 0.75;
+  border-radius: 4px 4px 0 0;
+}
+.fc-bar.today,
+.fc-bar:hover {
+  opacity: 1;
+}
+.fc-axis {
+  position: relative;
+  height: 14px;
+  margin-left: 30px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+.fc-axis span {
+  position: absolute;
+  left: var(--at);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.fc-axis span:first-child {
+  transform: none;
+}
+.fc-axis span:last-child {
+  transform: translateX(-100%);
+}
+.fc-table summary {
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.fc-table table {
+  margin-top: 6px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.fc-table th,
+.fc-table td {
+  padding: 2px 12px 2px 0;
+  text-align: right;
+}
+.fc-table th:first-child,
+.fc-table td:first-child {
+  text-align: left;
+}
+
+.session-bar .home-btn {
+  font-size: 12px;
+}
+
 /* ================= SRS STATUS STRIP ================= */
 .status-grid {
   display: grid;
