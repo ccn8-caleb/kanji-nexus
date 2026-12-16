@@ -8,7 +8,7 @@ import { emptyDoc } from '../site/js/core/schema.js';
 import { addWord, addKanji } from '../site/js/core/ops.js';
 import { buildGraph } from '../site/js/core/graph.js';
 import {
-  cleanFilters, sameFilters, hasStatus, clusterIds, familyIds, deckContext, inDeck, cleanDecks, loadDecks, saveDecks, addDeck, removeDeck, DEFAULT_FILTERS, DECKS_KEY,
+  cleanFilters, sameFilters, hasStatus, clusterIds, familyIds, deckContext, inDeck, cleanDecks, loadDecks, saveDecks, addDeck, removeDeck, DEFAULT_FILTERS, DECKS_KEY, DECKS_REMOVED_KEY, MAX_REMOVED, cleanRemoved, loadRemovedDecks,
 } from '../site/js/core/decks.js';
 
 const DAY = 86_400_000;
@@ -108,13 +108,15 @@ test('component cards: their own kind, Kanji → Reading only, in clusters and f
 
 test('saved decks: checked, added or replaced by name, removed, kept on this device', () => {
   assert.deepEqual(cleanDecks(null), []);
-  assert.deepEqual(cleanDecks([{ id: 'a', name: '  ' }, { id: '', name: 'x' }, { id: 'b', name: ' N5 ', filters: { status: 'new' } }, { id: 'b', name: 'dup' }]), [{ id: 'b', name: 'N5', filters: { ...DEFAULT_FILTERS, status: 'new' } }]);
+  assert.deepEqual(cleanDecks([{ id: 'a', name: '  ' }, { id: '', name: 'x' }, { id: 'b', name: ' N5 ', filters: { status: 'new' } }, { id: 'b', name: 'dup' }]), [{ id: 'b', name: 'N5', filters: { ...DEFAULT_FILTERS, status: 'new' }, updatedAt: 0 }]);
+  assert.equal(cleanDecks([{ id: 'c', name: 'C', updatedAt: 42 }])[0].updatedAt, 42);
   let ids = 0;
   const newId = () => `d${++ids}`;
   let decks = addDeck([], 'Suru verbs', { tags: ['suru'] }, newId);
   decks = addDeck(decks, 'Gates', { component: '門' }, newId);
-  decks = addDeck(decks, '  suru   VERBS ', { tags: ['suru'], status: 'due' }, newId); // same name: replaced in place
+  decks = addDeck(decks, '  suru   VERBS ', { tags: ['suru'], status: 'due' }, newId, 500); // same name: replaced in place
   assert.deepEqual(decks.map((d) => [d.id, d.name, d.filters.status]), [['d1', 'suru   VERBS', 'due'], ['d2', 'Gates', 'all']]);
+  assert.equal(decks[0].updatedAt, 500); // the save's time, for Drive sync
   assert.equal(addDeck(decks, '   ', {}, newId), decks);
   assert.equal(addDeck([], 'x'.repeat(60), {}, newId)[0].name.length, 40);
   assert.match(addDeck([], 'Default id', {})[0].id, /^d[0-9a-z]+$/);
@@ -124,4 +126,27 @@ test('saved decks: checked, added or replaced by name, removed, kept on this dev
   localStorage.setItem(DECKS_KEY, '{broken');
   assert.deepEqual(loadDecks(), []);
   localStorage.removeItem(DECKS_KEY);
+});
+
+test('removed decks are remembered so a sync cannot bring them back', () => {
+  localStorage.removeItem(DECKS_REMOVED_KEY);
+  const a = { id: 'a', name: 'A', filters: {}, updatedAt: 1 };
+  const b = { id: 'b', name: 'B', filters: {}, updatedAt: 2 };
+  saveDecks([a, b], { now: 10 });
+  assert.deepEqual(loadRemovedDecks(), {});
+  saveDecks([b], { now: 20 }); // a removed
+  assert.deepEqual(loadRemovedDecks(), { a: 20 });
+  saveDecks([], { removed: { b: 30 }, source: 'sync' }); // sync passes its own removals
+  assert.deepEqual(loadRemovedDecks(), { b: 30 });
+  localStorage.setItem(DECKS_REMOVED_KEY, '[broken');
+  assert.deepEqual(loadRemovedDecks(), {});
+  // Only real entries, the latest MAX_REMOVED.
+  assert.deepEqual(cleanRemoved({ x: 5, y: 'no', '': 3, z: 0, w: 7 }), { w: 7, x: 5 });
+  assert.deepEqual(cleanRemoved(['x']), {});
+  const many = Object.fromEntries(Array.from({ length: MAX_REMOVED + 5 }, (_, i) => [`d${i}`, i + 1]));
+  const kept = cleanRemoved(many);
+  assert.equal(Object.keys(kept).length, MAX_REMOVED);
+  assert.equal(kept.d0, undefined);
+  localStorage.removeItem(DECKS_KEY);
+  localStorage.removeItem(DECKS_REMOVED_KEY);
 });

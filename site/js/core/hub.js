@@ -127,6 +127,29 @@ async function importText(text, opts) {
   return importBundle(parsed, opts);
 }
 
+// Blocks a plugin adds to the Data panel (the shell's sections hold only buttons):
+//   { id, after?, html(), bind(node) }   after: a data action's id; the block goes right
+//   below that action's section (else below the backup block). html() '' hides it.
+const panelBlocks = [];
+export function registerPanelBlock(block) {
+  const i = panelBlocks.findIndex((b) => b.id === block.id);
+  if (i >= 0) panelBlocks[i] = block;
+  else panelBlocks.push(block);
+}
+function addPanelBlocks(el) {
+  for (const block of panelBlocks) {
+    const html = block.html();
+    if (!html) continue;
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html.trim();
+    const node = tpl.content.firstElementChild;
+    const anchor = (block.after && el.querySelector(`[data-hub-action="${block.after}"]`)?.closest('.field-group')) || el.querySelector('#hub-export')?.closest('.field-group');
+    if (anchor) anchor.after(node);
+    else el.querySelector('.modal-card')?.append(node);
+    block.bind?.(node);
+  }
+}
+
 const dataPanel = {
   note: () => {
     const g = store.graph;
@@ -160,6 +183,7 @@ const dataPanel = {
         <div class="modal-actions"><button type="button" class="tb-btn primary" id="hub-json-apply">${t('テキストから適用', 'Apply text')}</button></div>
       </details>`,
   bind(el) {
+    addPanelBlocks(el);
     const textArea = el.querySelector('#hub-json-text');
     el.querySelector('details').addEventListener('toggle', (e) => {
       if (e.target.open) textArea.value = store.exportText();
@@ -203,7 +227,7 @@ export async function initPage(appId) {
   initShell(appId, {
     mountPicker: mountSharedAppPicker,
     dataPanel,
-    context: { store },
+    context: { store, registerPanelBlock },
     onRender: () => {
       if (store.currentMap) renderMapSwitcher();
       if (document.getElementById('return-to-drill')) renderReturnToDrill(); // new language

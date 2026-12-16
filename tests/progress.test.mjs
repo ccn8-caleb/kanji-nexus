@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dayOf, dayStart } from '../site/js/core/srs.js';
 import {
-  activityDays, streak, loadDays, logDay, DAYS_KEY, MAX_DAYS, milestoneCounts, milestonesCrossed, MILESTONES,
+  activityDays, streak, loadDays, logDay, saveDays, DAYS_KEY, MAX_DAYS, milestoneCounts, milestonesCrossed, MILESTONES,
   emptyStats, cleanStats, addRating, accuracy, backlog, BACKLOG_MIN, SPREAD_DAYS, MIN_CAP,
 } from '../site/js/core/progress.js';
 
@@ -47,6 +47,9 @@ test('active days are logged on this device, once each, the latest kept', () => 
   assert.deepEqual(loadDays(), []);
   localStorage.setItem(DAYS_KEY, '{"a":1}');
   assert.deepEqual(loadDays(), []);
+  // Sync saves a merged log: checked, sorted, once each.
+  assert.deepEqual(saveDays([5, 3, 5, 'x', 1.5], { source: 'sync' }), [3, 5]);
+  assert.deepEqual(loadDays(), [3, 5]);
   localStorage.removeItem(DAYS_KEY);
 });
 

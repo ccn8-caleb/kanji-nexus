@@ -16,7 +16,7 @@
 // Pure apart from loadDecks/saveDecks; tested in tests/decks.test.mjs.
 
 import { GRAMMAR_TAGS } from './constants.js';
-import { isNew, srsKey } from './srs.js';
+import { isNew, srsKey, notifyDrillData } from './srs.js';
 
 export const DECKS_KEY = 'kanji_nexus_drill_decks';
 export const KINDS = ['all', 'word', 'kanji', 'component'];
@@ -112,9 +112,14 @@ export function inDeck(card, filters, { cluster = null, family = null, records =
 }
 
 // ---------------------------------------------------------------------------
-// Saved decks: [{ id, name, filters }], in the order they were saved
+// Saved decks: [{ id, name, filters, updatedAt }], in the order they were saved.
+// updatedAt is the time of the last save (0 for decks saved before 0.8.1). Removed decks
+// are remembered as { id: time } (DECKS_REMOVED_KEY) so a Drive sync of saved decks
+// doesn't bring one back from another device (core/drill-sync.js mergeDecks).
 // ---------------------------------------------------------------------------
 export const MAX_NAME = 40;
+export const DECKS_REMOVED_KEY = 'kanji_nexus_drill_decks_removed';
+export const MAX_REMOVED = 200; // removals remembered (the latest)
 
 export function cleanDecks(raw) {
   if (!Array.isArray(raw)) return [];
@@ -125,9 +130,15 @@ export function cleanDecks(raw) {
     const id = str(d?.id);
     if (!name || !id || seen.has(id)) continue;
     seen.add(id);
-    out.push({ id, name, filters: cleanFilters(d.filters) });
+    out.push({ id, name, filters: cleanFilters(d.filters), updatedAt: Number.isFinite(d.updatedAt) && d.updatedAt > 0 ? d.updatedAt : 0 });
   }
   return out;
+}
+
+// { id: time } with string ids and positive times, the latest MAX_REMOVED.
+export function cleanRemoved(raw) {
+  const entries = Object.entries(raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}).filter(([id, at]) => id && Number.isFinite(at) && at > 0);
+  return Object.fromEntries(entries.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, MAX_REMOVED));
 }
 
 export function loadDecks() {
@@ -138,22 +149,40 @@ export function loadDecks() {
   }
 }
 
-export function saveDecks(decks) {
+export function loadRemovedDecks() {
+  try {
+    return cleanRemoved(JSON.parse(localStorage.getItem(DECKS_REMOVED_KEY) || '{}'));
+  } catch (_) {
+    return {};
+  }
+}
+
+// Saves the list. Decks that were saved before and aren't in it any more are remembered
+// as removed now; sync passes the merged removals itself (and source 'sync').
+export function saveDecks(decks, { removed, source = 'drill', now = Date.now() } = {}) {
   const clean = cleanDecks(decks);
+  let gone = removed;
+  if (!gone) {
+    const keep = new Set(clean.map((d) => d.id));
+    gone = loadRemovedDecks();
+    for (const d of loadDecks()) if (!keep.has(d.id)) gone[d.id] = now;
+  }
   try {
     localStorage.setItem(DECKS_KEY, JSON.stringify(clean));
+    localStorage.setItem(DECKS_REMOVED_KEY, JSON.stringify(cleanRemoved(gone)));
   } catch (_) {}
+  notifyDrillData('decks', source);
   return clean;
 }
 
 // Adds a deck, or replaces the one with the same name (case and spacing ignored).
-//   → the new list. newId makes the id (tests pass a fixed one).
-export function addDeck(decks, name, filters, newId = () => `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`) {
+//   → the new list. newId makes the id (tests pass a fixed one); now stamps updatedAt.
+export function addDeck(decks, name, filters, newId = () => `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, now = Date.now()) {
   const clean = String(name || '').trim().slice(0, MAX_NAME);
   if (!clean) return decks;
   const key = (s) => s.toLowerCase().replace(/\s+/g, ' ');
   const existing = decks.find((d) => key(d.name) === key(clean));
-  const deck = { id: existing?.id || newId(), name: clean, filters: cleanFilters(filters) };
+  const deck = { id: existing?.id || newId(), name: clean, filters: cleanFilters(filters), updatedAt: now };
   return existing ? decks.map((d) => (d === existing ? deck : d)) : [...decks, deck];
 }
 
