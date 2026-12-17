@@ -7,6 +7,11 @@
 //   kanji-nexus.json            0.6.0–0.6.2 single file: adopted as the migrated map's file
 //   kanji-nexus-srs.json        drill progress { version, resetAt, records }, merged card by
 //                               card (later review wins, core/srs.js mergeSrs) — no conflicts
+//   kanji-nexus-drill.json      the drill's day log, saved decks and settings, each part
+//                               merged as core/drill-sync.js says — no conflicts either
+//
+// What syncs besides the maps is chosen on each device (core/drill-sync.js: progress on,
+// decks and settings off by default); the choices show under the sync buttons.
 //
 // Flow
 //   Connect     click → Google popup (consent the first time) → first sync
@@ -20,7 +25,11 @@
 
 import { normalize, bundleText } from '../../core/schema.js';
 import { newMapId } from '../../core/store.js';
-import { loadSrs, loadSrsMeta, saveSrs, mergeSrs, onSrsChange } from '../../core/srs.js';
+import { loadSrs, loadSrsMeta, saveSrs, mergeSrs, onSrsChange, onDrillDataChange, loadSettingsRecord, saveDrillSettings } from '../../core/srs.js';
+import { loadDecks, loadRemovedDecks, saveDecks } from '../../core/decks.js';
+import { loadDays, saveDays } from '../../core/progress.js';
+import { loadSyncOptions, saveSyncOptions, mergeDrillData, drillText } from '../../core/drill-sync.js';
+import { escapeHtml } from '../../c8/web-core/util.js';
 import { choose } from '../../c8/web-core/ui.js';
 import { onPrefsChange } from '../../c8/web-core/prefs.js';
 import { cachedToken, requestToken, revoke, clearToken, loadGis, AuthError, driveConfigured, isSecureOrigin } from '../../c8/drive/auth.js';
@@ -32,19 +41,20 @@ const LEGACY_FILE = 'kanji-nexus.json'; // 0.6.0–0.6.2: the single synced map
 const INDEX_FILE = 'kanji-nexus-index.json'; // list of maps → files
 const mapFileName = (id) => `kanji-nexus-map-${id}.json`;
 const SRS_FILE = 'kanji-nexus-srs.json'; // drill progress (all maps)
+const DRILL_FILE = 'kanji-nexus-drill.json'; // day log, saved decks, drill settings
 
 const STATE_KEY = 'kanji_nexus_gdrive';
 const AUTO_SYNC_DELAY_MS = 3000;
 
 // state: { enabled, lastSync, indexFileId, maps: { mapId: { fileId, remoteVersion, baseHash } },
-//          srs: { fileId, remoteVersion, hash } }
+//          srs: { fileId, remoteVersion, hash }, drill: { fileId, remoteVersion, hash } }
 // (0.6.x state { fileId, remoteVersion, baseHash } is migrated onto the migrated map.)
 function loadState(store) {
   let raw = {};
   try {
     raw = JSON.parse(localStorage.getItem(STATE_KEY) || '{}') || {};
   } catch (_) {}
-  const state = { enabled: Boolean(raw.enabled), lastSync: raw.lastSync || 0, indexFileId: raw.indexFileId || null, maps: raw.maps || {}, srs: raw.srs || null };
+  const state = { enabled: Boolean(raw.enabled), lastSync: raw.lastSync || 0, indexFileId: raw.indexFileId || null, maps: raw.maps || {}, srs: raw.srs || null, drill: raw.drill || null };
   if (raw.fileId && !raw.maps) {
     const legacyId = store.workspace.legacyMapId || (store.maps.length === 1 ? store.maps[0].id : null);
     if (legacyId) state.maps[legacyId] = { fileId: raw.fileId, remoteVersion: raw.remoteVersion, baseHash: raw.baseHash };
@@ -212,7 +222,7 @@ export function install(ctx) {
   }
 
   // Drill progress: one file, merged both ways. Canonical text so equal sets hash equal.
-  const REC_FIELDS = ['reps', 'interval', 'ease', 'due', 'lapses', 'at'];
+  const REC_FIELDS = ['reps', 'interval', 'ease', 'due', 'lapses', 'at', 'intro', 'imported'];
   const srsText = ({ records, resetAt }) =>
     JSON.stringify({
       version: 1,
@@ -249,6 +259,37 @@ export function install(ctx) {
       if (Number(saved.version) > Number(meta.version) + 1) again = true;
     }
     state.srs = { fileId: saved.id, remoteVersion: String(saved.version), hash: await sha256(text) };
+  }
+
+  // The day log, saved decks and settings: one file, the chosen parts merged both ways
+  // (parts this device doesn't sync are left as Drive has them).
+  const localDrill = (opts) => ({
+    days: opts.progress ? loadDays() : undefined,
+    decks: opts.decks ? { list: loadDecks(), removed: loadRemovedDecks() } : undefined,
+    settings: opts.settings ? loadSettingsRecord() : undefined,
+  });
+  const drillHash = (opts) => sha256(JSON.stringify(opts) + drillText(localDrill(opts)));
+  async function syncDrill(token) {
+    const opts = loadSyncOptions();
+    if (!opts.progress && !opts.decks && !opts.settings) return;
+    const localHash = await drillHash(opts);
+    let meta = state.drill?.fileId ? await files.getMeta(token, state.drill.fileId) : null;
+    meta ||= await files.findFile(token, DRILL_FILE);
+    if (meta && state.drill?.fileId === meta.id && String(meta.version) === state.drill.remoteVersion && localHash === state.drill.hash) return; // neither side changed
+
+    const remote = meta ? JSON.parse(await files.download(token, meta.id)) : {};
+    const { file, local } = mergeDrillData(localDrill(opts), remote, opts);
+    if (local.days) saveDays(local.days, { source: 'sync' });
+    if (local.decks) saveDecks(local.decks.list, { removed: local.decks.removed, source: 'sync' });
+    if (local.settings) saveDrillSettings(local.settings, { updatedAt: local.settings.updatedAt, source: 'sync' });
+    const text = drillText(file);
+    let saved = meta;
+    if (!meta) saved = await files.create(token, text, DRILL_FILE);
+    else if (text !== drillText(remote)) {
+      saved = await files.update(token, meta.id, text);
+      if (Number(saved.version) > Number(meta.version) + 1) again = true; // saved elsewhere at the same moment
+    }
+    state.drill = { fileId: saved.id, remoteVersion: String(saved.version), hash: await drillHash(opts) };
   }
 
   // retry: a click whose cached token Google rejects gets one fresh sign-in.
@@ -323,7 +364,8 @@ export function install(ctx) {
       }
 
       // 5. Drill progress (shared by all maps).
-      await syncSrs(token);
+      if (loadSyncOptions().progress) await syncSrs(token);
+      await syncDrill(token);
 
       // 6. Save the index if anything changed.
       if (JSON.stringify(index) !== before) {
@@ -361,7 +403,7 @@ export function install(ctx) {
   }
 
   function disconnectLocal() {
-    state = { enabled: false, lastSync: 0, indexFileId: null, maps: {}, srs: null };
+    state = { enabled: false, lastSync: 0, indexFileId: null, maps: {}, srs: null, drill: null };
     save();
     status.off();
     ctx.refreshPanel();
@@ -406,6 +448,37 @@ export function install(ctx) {
     },
   });
 
+  // ---- What to sync (below the sync buttons, while syncing) ----
+  const PART_LABELS = [
+    { id: 'maps', ja: 'マップ（常に同期）', en: 'Maps (always synced)' },
+    { id: 'progress', ja: 'ドリルの学習履歴と連続日数', en: 'Drill progress and streak days' },
+    { id: 'decks', ja: '保存したデッキ', en: 'Saved decks' },
+    { id: 'settings', ja: 'ドリルの設定（1日の新しいカード・復習の上限・連続日数の表示）', en: 'Drill settings (new cards a day, review cap, streak line)' },
+  ];
+  ctx.registerPanelBlock?.({
+    id: 'gdrive-parts',
+    after: 'gdrive-sync',
+    html: () => {
+      if (!state.enabled) return '';
+      const opts = loadSyncOptions();
+      const box = (p) =>
+        `<label class="check-field sync-part"><input type="checkbox" data-sync-part="${p.id}"${p.id === 'maps' || opts[p.id] ? ' checked' : ''}${p.id === 'maps' ? ' disabled' : ''}> ${escapeHtml(t(p.ja, p.en))}</label>`;
+      return `
+      <div class="field-group" id="gdrive-parts">
+        <label class="field-label">${t('Google Driveで同期する内容（この端末）', 'What syncs with Google Drive (this device)')}</label>
+        <div class="sync-parts">${PART_LABELS.map(box).join('')}</div>
+        <p class="panel-note">${t('オフにしても、この端末とDriveのデータは削除されません。設定を同期すると、すべての端末で同じ1日の上限になります。', 'Turning one off deletes nothing, here or in Drive. With settings synced, every device uses the same daily limits.')}</p>
+      </div>`;
+    },
+    bind: (node) =>
+      node.querySelectorAll('[data-sync-part]:not([disabled])').forEach((input) =>
+        input.addEventListener('change', () => {
+          saveSyncOptions({ [input.dataset.syncPart]: input.checked });
+          if (input.checked) sync();
+        })
+      ),
+  });
+
   // ---- Automatic sync ----
   store.subscribe(({ reason }) => {
     if (!state.enabled || applyingRemote || reason === 'external') return;
@@ -415,6 +488,13 @@ export function install(ctx) {
   // Drill ratings, resets and imports on this tab (other tabs sync their own).
   onSrsChange(({ source }) => {
     if (!state.enabled || source === 'sync' || source === 'other-tab') return;
+    clearTimeout(timer);
+    timer = setTimeout(() => sync(), AUTO_SYNC_DELAY_MS);
+  });
+  // Saved decks and settings changed on this tab, when they're synced.
+  const PART_OF = { days: 'progress', decks: 'decks', settings: 'settings' };
+  onDrillDataChange(({ what, source }) => {
+    if (!state.enabled || source === 'sync' || source === 'other-tab' || !loadSyncOptions()[PART_OF[what]]) return;
     clearTimeout(timer);
     timer = setTimeout(() => sync(), AUTO_SYNC_DELAY_MS);
   });

@@ -11,9 +11,9 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img alt="Version 0.6.9" src="https://img.shields.io/badge/version-0.6.9-2563eb"></a>
+  <a href="CHANGELOG.md"><img alt="Version 0.8.4" src="https://img.shields.io/badge/version-0.8.4-2563eb"></a>
   <a href="https://github.com/ccn8-caleb/kanji-nexus/actions/workflows/static.yml"><img alt="CI" src="https://github.com/ccn8-caleb/kanji-nexus/actions/workflows/static.yml/badge.svg?branch=master"></a>
-  <a href="#tests-and-coverage"><img alt="Coverage 55%" src="https://img.shields.io/badge/coverage-55%25-f59e0b"></a>
+  <a href="#tests-and-coverage"><img alt="Coverage 97%" src="https://img.shields.io/badge/coverage-97%25-10b981"></a>
   <a href="#browsers-and-pwa"><img alt="PWA: installable, offline" src="https://img.shields.io/badge/PWA-installable%20%C2%B7%20offline-10b981"></a>
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-64748b"></a>
 </p>
@@ -35,9 +35,9 @@
 
 | | |
 | --- | --- |
-| **Version** | 0.7.0 (alpha), live at [kanjinexus.concatn8.com](https://kanjinexus.concatn8.com) |
-| **Tests** | 27 unit tests, plus Go tests for the build tool. Coverage of the 9 app modules they load: **59% of lines**, 79% of branches, 60% of functions. The pages themselves have no automated tests yet. [Details](#tests-and-coverage) |
-| **Browsers** | Checked in Chrome on desktop. Others not checked yet. [Details](#browsers-and-pwa) |
+| **Version** | 0.8.4 (alpha). The live app at [kanjinexus.concatn8.com](https://kanjinexus.concatn8.com) updates when a release reaches `master`. |
+| **Tests** | 118 unit tests, plus Go tests for the build tool (53% of its statements). Coverage of the 15 app modules they load: **99% of lines**, 90% of branches, 98% of functions. The pages are exercised by the browser tests. [Details](#tests-and-coverage) |
+| **Browsers** | Tested automatically in Chrome, Edge, Chromium, Firefox and WebKit, at desktop and phone sizes. Real Safari and real phones not checked yet. [Details](#browsers-and-pwa) |
 | **PWA** | Installable, and every page works offline after one visit |
 | **Your data** | Stays in your browser. Optional sync to a hidden folder in your own Google Drive |
 
@@ -60,7 +60,7 @@ Kanji Nexus turns your vocabulary notebook into a connected map. Each kanji is a
 | :--- | :--- |
 | **Map** | Add kanji and words, link related words (synonyms, antonyms, lookalikes…), and arrange them on a canvas. Undo and redo cover everything. |
 | **Stats & Index** | Your most connected kanji, tag and link counts, and an あ〜わ index of everything. A kanji opens its details in a pop-up; words and the Map buttons jump to the map. |
-| **SRS Drill** | Spaced-repetition flashcards (SM-2) in daily shares: the reviews due today and a set number of new cards a day. Kanji → Reading or Reading → Kanji (each on its own schedule), filtered by tag or map. |
+| **SRS Drill** | Spaced-repetition flashcards (SM-2) in daily shares: the reviews due today and a set number of new cards a day, with today's progress, a session summary and day streaks. Kanji → Reading or Reading → Kanji (each on its own schedule), with cards for shared components too, and saved decks. |
 
 ### Screenshots
 
@@ -85,16 +85,24 @@ Kanji Nexus turns your vocabulary notebook into a connected map. Each kanji is a
 * **Several maps.** Each map is a separate graph with its own layout and undo history: one for a textbook, one for a JLPT level, one imported from Anki. Switch from the map name next to the logo; **Manage maps…** renames, duplicates, downloads and deletes them.
 * **Import Anki decks** from the same menu: `.apkg` / `.colpkg` (Anki 2.0, 2.1 and the newer zstd format) or a “Notes in Plain Text” / CSV / TSV export. The importer guesses the word, reading and meaning fields (you can change them), previews the result, understands furigana syntax (`日本[にほん]`) and kanji decks (on/kun), and can bring your Anki review progress into the drill. Import into a new map or add to the open one. The file is read on your device and never uploaded. The SQLite reader ([sql.js](https://github.com/sql-js/sql.js), MIT) and Zstandard decoder ([fzstd](https://github.com/101arrowz/fzstd), MIT) are vendored in `site/js/import/vendor/` and load only when you import.
 * **Example sentences** come along too: each word gets the example from its note (Kaishi, Core and similar decks are recognised), and notes that are only a sentence become examples of the words they contain rather than map nodes.
-* **Clean up this map** (map menu) checks a map and suggests fixes you can tick and apply in one undoable step: sentences stored as words, one-kanji words read in katakana, readings that don't fit the spelling, and empty readings/meanings filled from the dictionary.
+* **New kanji get every reading KANJIDIC2 lists.** A kanji that arrives with no readings (added by hand, created with a word, imported from Anki, made by the clean-up) is filled with all of KANJIDIC2's on and kun readings from the kanji breakdown data, as part of the same edit: one Undo takes both back. Readings you or your deck gave are never replaced. Adding never waits for the data: without it (not installed, or offline before it was loaded) the kanji stays empty for the clean-up. In the map's kanji panel, KANJIDIC2 readings a kanji doesn't have yet show as chips to add.
+* **Clean up this map** (map menu) checks a map and suggests fixes you can tick and apply in one undoable step: sentences stored as words, one-kanji words read in katakana, readings that don't fit the spelling, empty readings/meanings filled from the dictionary, and readings for kanji that have none. Those readings come only from KANJIDIC2 (every one it lists); a kanji made from a one-kanji word gets them too. When the dictionary or the kanji data isn't installed, or can't be reached offline, the dialog says what it couldn't check.
 * **Drill progress is shared by spelling**, so a word in several maps is one card. The drill can run on this map or on all maps.
 
 ### Drill sessions
 
-* **A session is today's share** of the cards the filters pick: the reviews that are due (most overdue first), then the day's new cards. **New / day** (default 10) and **Review cap / day** (default none) are in the drill's options and apply to the whole drill on this device, whatever you filter, so switching decks can't start extra new cards. Changing them updates the session in place. A drill day starts at 4:00, so a session after midnight counts for the evening before. When today's share is done, the drill says what tomorrow brings; **Practice ahead** goes on past the limits, with cards not due yet and new ones.
+* **The drill opens on its home page:** today's goal (the reviews and new cards still to do) and **Start** or **Resume** come first, with today's progress ("8 / 22 today", counting every deck) and the deck's numbers on one line under them. Then the deck as one line ("This map · All · Kanji → Reading") with **Change**, and **What's ahead** and **Settings**, folded until you open them (each shows a one-line summary). What's ahead is a forecast for the deck at your **New / day**: the day every card will have been started, and the reviews expected on each of the next 30 days if they go well (as a chart, or a table under it). **Home** in a session goes back to it; the session is kept.
+* **Decks are saved filters,** never separate progress. **Change** next to the deck opens every filter in one panel (a bottom sheet on phones); pick the cards to drill: this map, all maps or a deck's own map; kind; direction; status (new, due, learning, mastered, in that direction); a **cluster** (kanji joined by the words they share); a **component** and its family (its own card, the kanji that contain it and their words; needs the kanji breakdown data); and grammar tags (any of those chosen). **Save as deck** names the filters; tap a deck to drill it again, or × to delete it. Progress stays per card, so switching decks never loses or resets anything. Decks are kept on this device, and can sync through Google Drive if you choose. A deck saved with "This map" keeps that map, even when another map is open.
+* **Feedback about today:** in a session the bar shows today's progress ("8 / 22 today", every deck, as the daily limits count it). When a session is done, its summary gives the cards, how many were right the first time, the Agains, the new cards, any milestones passed (cards started, cards mastered, days in a row; each also pops up as it's reached) and the streak.
+* **Day streaks:** the home page shows how many days in a row you've drilled, and that today's cards keep it going. **Show streak** in the settings hides it (and its milestones). The days are logged on this device and also read from your progress; with Google Drive sync, the day log syncs along with the progress, so a streak carries across devices.
+* **A backlog after a break** is spread over days: when reviews pile up while you're away (50 or more after two days or more) the home page suggests a review cap that clears them in about five days, set with one tap. With a cap, it says how many reviews wait beyond it and how long they take at the cap.
+* **Component cards:** each component two or more kanji in the drill's maps share (氵, 門, 日…) is a card of its own (`c:氵`), on its own schedule. The front is the shape; the back its name, meaning, radical number and strokes, the kanji containing it (each opens the kanji pop-up) and where to look it up. They're drilled Kanji → Reading only, and come with **All** or alone as the **Components** deck kind. Kanji cards show the kanji's **部首** under **Details** after the reveal. Both need the kanji breakdown data; without it the drill has neither.
+* **A session is today's share** of the cards the filters pick: the reviews that are due (most overdue first), then the day's new cards. **New / day** (default 10) and **Review cap / day** (default none) are in the home page's settings and apply to the whole drill on this device (or on every device, if you sync settings), whatever you filter, so switching decks can't start extra new cards. Changing them updates the session in place. A drill day starts at 4:00, so a session after midnight counts for the evening before. When today's share is done, the drill says what tomorrow brings; **Practice ahead** (in the deck's **Change** panel) goes on past the limits, with cards not due yet and new ones.
 * **Each direction has its own schedule:** answering Kanji → Reading doesn't move the Reading → Kanji card, and the other way round. Progress from before 0.8.0 is Kanji → Reading's.
 * How the drill is designed, and why: [decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md).
 * A drill session (queue, current card, count) is saved after every step and lasts until you finish it or press **Restart**. Leaving the page, reloading or closing the app doesn't lose it; changing the filters starts a new session.
-* **View in map** on a card opens the map with a **Back to drill** button that returns to the same card.
+* **After the reveal the card shows only the answer:** the kanji or word, its reading and meaning, its tags and the rating buttons. Everything else (the 部首 line, notes, examples, Connected Compounds, Constituent Kanji, the dictionary links and **View in Map**) is under **Details**, a window over the card (a bottom sheet on phones). Opening it never flips or rates the card, and the rating keys (Space or Enter to reveal, 1 to 4 to rate) wait until it's closed. **D** opens and closes it; Escape closes it too.
+* **View in map** under a card's Details opens the map with a **Back to drill** button that returns to the same card (straight to the session, not the home page).
 * **Restart** starts the session over; **Reset SRS progress** (header) erases your review history.
 
 ### Dictionary
@@ -115,9 +123,9 @@ Opening a kanji shows what it's made of, in Japanese or English:
 * **部品 (components):** every component of the kanji (語 → 口 五 言), with its name, and stroke count, grade, frequency and English meanings.
 * **Component links:** each component shows how many other kanji in this map share it. Tap one (or the radical) to light those kanji up on the map with dotted purple links from the selected kanji, and list them. Moving to one of them keeps the component chosen, so you can walk the whole 氵 family; choosing a kanji without it clears it. Nothing is stored in the map.
 * **部首を調べる / 部品を調べる (look up the radical or a component):** below the dictionary links, the same kind of links for the radical: its 漢字辞典オンライン page (every kanji filed under it), its Japanese and English Wikipedia articles (水部, Radical 85) and the Wiktionary entry for its shape in this kanji (氵). Choosing a component switches them to that component: another radical (語's 口) gets the same set for that radical, a component that is a kanji (語's 五) gets the kanji dictionaries and Wiktionary, and anything else Wiktionary (个 by the shape it stands for, 𠆢). Choosing nothing, or the radical, shows the radical's. The 漢字辞典オンライン page ids are in `radicals.json` (`jitenon`); the other links follow from the radical.
-* **Kanji pop-up:** on Stats & Index and in the SRS drill, clicking a kanji opens its details in a window over the page (a bottom sheet on phones), so you don't lose your place: the readings and notes saved in the map, its compounds, this breakdown and the dictionary and radical links. It's view-only; **Open in Map** goes to the map to edit. A kanji from a component's family replaces it (with Back), and a compound opens the map at that word. In Stats & Index that's any kanji card, Top Kanji Hubs row, kanji chip on a word card, or kanji in つながり; each kanji card's **Map** pill still goes straight to the map. In the drill it's the kanji of the word and the Constituent Kanji chips, **only after the reveal**: opening one never flips or advances the card, and while it's open the keyboard can't rate it, so only a rating moves the drill on. Offline, the breakdown shows for kanji whose details were loaded before (the drill loads those of its next 20 cards ahead); for the rest it says it isn't available offline.
+* **Kanji pop-up:** on Stats & Index and in the SRS drill, clicking a kanji opens its details in a window over the page (a bottom sheet on phones), so you don't lose your place: the readings and notes saved in the map, its compounds, this breakdown and the dictionary and radical links. It's view-only; **Open in Map** goes to the map to edit. A kanji from a component's family replaces it (with Back), and a compound opens the map at that word. In Stats & Index that's any kanji card, Top Kanji Hubs row, kanji chip on a word card, or kanji in つながり; each kanji card's **Map** pill still goes straight to the map. In the drill it's the kanji of the word, and under **Details** the Constituent Kanji chips and a component card's kanji (Details closes first), **only after the reveal**: opening one never flips or advances the card, and while it's open the keyboard can't rate it, so only a rating moves the drill on. Offline, the breakdown shows for kanji whose details were loaded before (the drill loads those of its next 20 cards ahead); for the rest it says it isn't available offline.
 * **Stats & Index → つながり (Connections) → 部品** lists every component that two or more kanji in the open map share, most shared first (single strokes like 一 and 丨 are left out). Search finds a component by its shape (氵), name (さんずい), meaning (water) or one of its kanji, and the kana bar filters by its name. The same tab's クラスター view is the former Clusters tab.
-* **Where the data comes from:** at deploy time `kanjinexus kanji build` combines KANJIDIC2 (radical, strokes, grade, frequency, meanings), KRADFILE/RADKFILE (components) and KanjiVG (which element is the radical, its shape and position) into small files under `site/kanji/` (built only, not committed). The names are Kanji Nexus's own table, `tools/kanjinexus/radicals.json`: 214 radicals with Japanese names, English meanings, the names of their variant shapes (氵 さんずい) and of their usual shape by position (言 on the left: ごんべん), plus names for two KRADFILE stand-ins that are shown as they are (个 for ひとやね, 乞 for the top of 毎 and 気), because the exact shapes are rare characters many fonts lack; their `shape` (𠆢, 𠂉) is what the lookup links use. The build checks it and copies it to `site/kanji/radicals.json`.
+* **Where the data comes from:** at deploy time `kanjinexus kanji build` combines KANJIDIC2 (radical, strokes, grade, frequency, meanings, on and kun readings), KRADFILE/RADKFILE (components) and KanjiVG (which element is the radical, its shape and position) into small files under `site/kanji/` (built only, not committed). The readings add about 60% to the detail files (one file per block of 256 code points, about 24 KB at most, 6 KB compressed), and the app only fetches the files of the kanji it shows. The names are Kanji Nexus's own table, `tools/kanjinexus/radicals.json`: 214 radicals with Japanese names, English meanings, the names of their variant shapes (氵 さんずい) and of their usual shape by position (言 on the left: ごんべん), plus names for two KRADFILE stand-ins that are shown as they are (个 for ひとやね, 乞 for the top of 毎 and 気), because the exact shapes are rare characters many fonts lack; their `shape` (𠆢, 𠂉) is what the lookup links use. The build checks it and copies it to `site/kanji/radicals.json`.
 * **Limits:** the radical follows KANJIDIC2's classical (Kangxi) radical, which a few Japanese dictionaries file differently. Shape and position come from KanjiVG, which covers about 6,400 of the 10,400 kanji; the rest are named by the radical alone. Components are KRADFILE's flat list, not a tree: 語 has 五 and 口, not 吾.
 * **Local development:** without `site/kanji/` the section doesn't appear (and the browser console shows the missing files). Run `tools/kanji-data.sh` to build it: it downloads the latest [jmdict-simplified](https://github.com/scriptin/jmdict-simplified/releases) and [KanjiVG](https://github.com/KanjiVG/kanjivg/releases) releases with `gh` and runs `kanjinexus kanji build`. CI uses the same script for the deploy and the browser tests.
 
@@ -138,7 +146,7 @@ Opening a kanji shows what it's made of, in Japanese or English:
   * ＋ adds a word or a kanji
 * **Inspector:** tapping a node opens a bottom sheet with a read-first summary, and the map re-centers the node above it. **Edit** (or swiping up) opens the full form; swiping down goes back or closes. Deleting shows an **Undo** snackbar.
 * **Adding words:** the form is a bottom sheet that stays above the keyboard, and the keyboard's Next/Done keys move through the fields. The **reading fills itself in** from the kana you typed before converting (こうぞう → 構造 gives こうぞう). This is best effort: it stops as soon as you edit the word by hand, and you can always change it.
-* **Drill:** the card fills the screen, rating buttons stay fixed above the tab bar, and filters fold into one line.
+* **Drill:** the card fills the screen, rating buttons stay fixed above the tab bar, and Details opens as a bottom sheet. On the home page the deck is one line, and **Change** opens its filters as a bottom sheet.
 
 ### Your data
 
@@ -147,7 +155,7 @@ Opening a kanji shows what it's made of, in Japanese or English:
 * **The 💾 Data button** is in every page header:
   * **Download / load `.json`:** backups of this map or of all maps. Loading a single-map file asks whether to add it as a new map or replace the open one. Old exports in the `primaryNodes` format are migrated automatically.
   * **Import Anki deck** (see above).
-  * **Sync with Google Drive** (when configured, see below): keeps your data in a hidden app folder in your own Google Drive and syncs automatically between devices.
+  * **Sync with Google Drive** (when configured, see below): keeps your data in a hidden app folder in your own Google Drive and syncs automatically between devices. Under it, choose what syncs besides the maps.
   * **Transfer link:** the open map is gzipped into a URL `#fragment`. Open the link on another device to import it. The fragment is never sent to any server.
   * **Share file:** sends a backup to the phone's share sheet (AirDrop, Files, Drive, …) where the browser supports it.
   * **Reset to sample** or **Erase this map**. Both can be undone in the current tab.
@@ -161,7 +169,10 @@ Data from earlier versions moves into a map called **マイマップ** on first 
 * **While connected:** edits sync a few seconds after you make them, and changes from other devices are picked up when you come back to the tab.
 * **Sign-in expiry:** Google sign-ins expire after about an hour and can't renew without a click. The 💾 button then shows **☁!** and **Sync now** signs in again.
 * **Conflicts are decided by content, per map.** If only one side changed, it wins automatically. If both changed, or a new device's data differs from Drive's, you choose which copy to keep. Taking Drive's copy can be undone with Ctrl+Z on the map.
-* **Drill progress** syncs too (`kanji-nexus-srs.json`), merged card by card: the later review of each card wins, so it never asks which copy to keep. A progress reset carries across devices.
+* **What syncs** is chosen on each device, under the sync buttons in the 💾 panel. Maps always sync. The rest merges without ever asking which copy to keep, and turning a part off stops syncing it but deletes nothing, on the device or in Drive:
+  * **Drill progress and streak days** (on by default): `kanji-nexus-srs.json`, merged card by card (the later review of each card wins, keeping when the card was first started), and the streak's day log in `kanji-nexus-drill.json`, merged as every day either device drilled. A progress reset carries across devices.
+  * **Saved decks** (off by default): in `kanji-nexus-drill.json`, merged by deck; when both devices changed a deck, the later save wins. A deleted deck stays deleted unless it was saved again later on another device. Two decks with the same name both stay.
+  * **Drill settings** (off by default): new cards a day, the review cap and the streak line, as one record; the later change wins. Off, each device keeps its own limits, say a lighter cap on the phone. On, every device uses the same limits. Either way today's new cards are counted from the synced progress, so two devices can't each start a full day's new cards (decision 001 kept settings per device for that reason; the count made it safe to sync them).
 
 **One-time setup (site owner).** Google Drive sync stays hidden until a client ID is configured.
 
@@ -221,23 +232,28 @@ node --test --experimental-test-coverage \
   --test-coverage-exclude='tests/**' --test-coverage-exclude='site/js/c8/**' tests/*.test.mjs
 ```
 
-The tests cover the pure modules (`schema`, `graph`, `ops`, `srs` with the daily plan and forecast, `examples`, `kanji-info`, `anki-parse`), the breakdown's HTML (`breakdown-view`) and progress storage, with a small DOM stub (`tests/dom-stub.mjs`), and check that `site/data` is in canonical form. Coverage on 2026-12-08:
+The tests cover the pure modules (`schema` with the v1 migration, `graph` with clusters, `ops`, `srs` with the daily plan, today's progress, the forecast and change notifications, `decks`, `progress` (streaks, milestones, the session summary and the backlog), `drill-sync` (what Drive sync carries and its merges), `examples`, `kanji-info`, `anki-parse` from text exports to the doc, the map clean-up's `scan` (its suggestions, KANJIDIC2's kanji readings, what it couldn't check, and its fixes), `kanji-fill` (KANJIDIC2 readings for new kanji, and the watcher that adds them to the edit), `version`), the breakdown's HTML (`breakdown-view`) and progress storage, with a small DOM stub (`tests/dom-stub.mjs`), and check that `site/data` is in canonical form. Coverage on 2026-12-16 (0.8.4):
 
 | Module | Lines | Branches | Functions |
 | --- | ---: | ---: | ---: |
-| `core/schema.js` | 79% | 80% | 97% |
+| `core/schema.js` | 100% | 91% | 100% |
 | `core/constants.js` | 93% | 75% | 100% |
-| `core/graph.js` | 75% | 91% | 50% |
-| `core/ops.js` | 73% | 73% | 72% |
-| `core/kanji-info.js` | 81% | 97% | 67% |
+| `core/graph.js` | 100% | 98% | 100% |
+| `core/ops.js` | 100% | 96% | 100% |
+| `core/kanji-info.js` | 96% | 94% | 90% |
+| `core/kanji-fill.js` | 100% | 96% | 100% |
 | `core/breakdown-view.js` | 92% | 79% | 90% |
-| `core/srs.js` | 93% | 79% | 85% |
-| `core/version.js` | 84% | 100% | 0% |
-| `core/examples.js` | 35% | 80% | 11% |
-| `import/anki-parse.js` | 29% | 50% | 25% |
-| **All 10** | **67%** | **82%** | **70%** |
+| `core/srs.js` | 100% | 84% | 97% |
+| `core/decks.js` | 100% | 96% | 100% |
+| `core/progress.js` | 100% | 99% | 100% |
+| `core/drill-sync.js` | 100% | 95% | 100% |
+| `core/version.js` | 100% | 50% | 100% |
+| `core/examples.js` | 100% | 99% | 100% |
+| `import/anki-parse.js` | 99% | 85% | 100% |
+| `cleanup/scan.js` | 100% | 82% | 93% |
+| **All 15** | **99%** | **90%** | **98%** |
 
-The pages, the store, sync and the map canvas (25 more modules) aren't unit-tested. The shared modules in `site/js/c8/` are tested in concatn8-modules. Add a test with every change to the modules above.
+The pages, the store, sync and the map canvas (24 more modules) aren't unit-tested. The shared modules in `site/js/c8/` are tested in concatn8-modules. Add a test with every change to the modules above.
 
 ### Data format
 
@@ -300,13 +316,23 @@ site/
     db.js          IndexedDB wrapper (maps + workspace), in-memory fallback
     maps-ui.js     map switcher, Manage maps dialog, downloads
     examples.js    example sentences: normalise, highlight, attach to the words a sentence contains
-    srs.js         SM-2 scheduling and progress storage, the daily plan and forecast
+    srs.js         SM-2 scheduling and progress storage, the daily plan, today's progress
+                   and the forecast
+    decks.js       the drill's decks: filters over cards (kind, map or cluster, component
+                   family, status, tags, direction), checked, and the saved list (pure)
+    progress.js    the drill's feedback: day streaks, milestones, the session summary and
+                   the backlog after a break (pure, plus the log of active days)
+    drill-sync.js  what Google Drive sync carries besides the maps (the choices on this
+                   device) and the merges of the day log, saved decks and settings (pure)
     hub.js         Kanji Nexus's side of the page shell: deep links, Back to drill, map
-                   switcher, its Data panel blocks, Anki import, sync plugins
-    kanji-info.js  kanji breakdown: 部首 and component names, kanji sharing a component
-                   (pure), and loading site/kanji/ (built at deploy, not committed)
+                   switcher, its Data panel blocks (and plugins' blocks), Anki import, sync plugins
+    kanji-info.js  kanji breakdown: 部首 and component names, kanji sharing a component,
+                   the drill's component cards and 部首 line (pure), and loading site/kanji/
+                   (built at deploy, not committed)
     breakdown-view.js  the breakdown and its lookup links as HTML, shared by the map
                    inspector and the kanji pop-up
+    kanji-fill.js  KANJIDIC2 readings for kanji with none: fills (pure), the readings a
+                   kanji lacks, and the watcher that fills new kanji as part of their edit
     kanji-popup.js the kanji pop-up (Stats & Index, SRS drill): view-only details in a
                    shared modal / bottom sheet
   js/c8/           shared concatn8 modules, copied from a ccn8-caleb/concatn8-modules
@@ -335,7 +361,7 @@ tools/kanjinexus/  Go CLI for site/data, and the dictionary and kanji files CI b
 
 Some rules the code follows:
 
-* Pages read data from `store.graph` and change it only through `store.edit((doc) => ops.…)`. That one path gives undo, persistence, and re-rendering on every page and in other tabs.
+* Pages read data from `store.graph` and change it only through `store.edit((doc) => ops.…)`. That one path gives undo, persistence, and re-rendering on every page and in other tabs. `store.amend(fn)` is the same without a new undo step, for a change that belongs to the last edit (the KANJIDIC2 readings `core/kanji-fill.js` adds to new kanji).
 * Each page starts with `const { store, focusId } = await initPage('<id>')`.
 * Pages link to each other with `?focus=<node id>`. Node IDs are `k:<kanji>` and `w:<word key>`.
 
@@ -354,16 +380,21 @@ Maps live in **IndexedDB** (database `kanji-nexus`): store `maps` (one record pe
 
 | Key | Contents |
 | --- | --- |
-| `kanji_nexus_srs_v1` | drill progress by card: the node ID for Kanji → Reading, `r:` + the node ID for Reading → Kanji (shared by all maps). Each record: SM-2 state, `at` (last review), `intro` (first review), `imported` (from Anki, until reviewed here) |
+| `kanji_nexus_srs_v1` | drill progress by card: the node ID for Kanji → Reading (`c:` + the shape for a component card), `r:` + the node ID for Reading → Kanji (shared by all maps). Each record: SM-2 state, `at` (last review), `intro` (first review), `imported` (from Anki, until reviewed here) |
 | `kanji_nexus_srs_meta` | `{ resetAt }`: when progress was last reset (sync drops older reviews) |
 | `kanji_nexus_drill_scope` | drill on this map or all maps |
-| `kanji_nexus_drill_settings` | `{ newPerDay, reviewCap, showStreak }`: the drill's daily settings (this device) |
-| `kanji_nexus_drill_session` | the saved drill session (`v: 2`; filters, queue of node IDs, count, flipped). Sessions from before 0.8.0 are dropped once |
+| `kanji_nexus_drill_settings` | `{ newPerDay, reviewCap, showStreak, updatedAt }`: the drill's daily settings and when they last changed (this device; synced if chosen) |
+| `kanji_nexus_drill_days` | the drill days with at least one rating (day numbers, the latest 400), for the streak (this device; synced with progress) |
+| `kanji_nexus_drill_decks` | saved decks: `[{ id, name, filters, updatedAt }]`, filters as in `core/decks.js`, `updatedAt` the last save (this device; synced if chosen) |
+| `kanji_nexus_drill_decks_removed` | `{ deck id: time }`: deleted decks (the latest 200), so a sync can't bring them back |
+| `kanji_nexus_drill_session` | the saved drill session (`v: 2`; the deck's filters, queue of node IDs, count, the summary's numbers, flipped). Sessions from before 0.8.0 are dropped once; a session's single `tagFilter` (0.7.4 and earlier) is read as `tags` |
 | `kanji_nexus_return_to` | *sessionStorage*: this tab's map was opened from the drill (shows **Back to drill**) |
+| `kanji_nexus_drill_view` | *sessionStorage*: the drill was left for the map mid-session, so it reopens on the session, not its home page |
 | `kanji_nexus_lang` / `kanji_nexus_theme` | interface preferences |
 | `kanji_nexus_map_view` | map toggles (reveal all, readings, auto-link, auto-create) |
 | `kanji_nexus_map_camera:<map id>` | last position and zoom of each map on this device |
-| `kanji_nexus_gdrive` | Drive sync state (enabled, index file, per map and for drill progress: file id, last synced version and content hash) |
+| `kanji_nexus_gdrive` | Drive sync state (enabled, index file, per map, for drill progress and for the drill's other data: file id, last synced version and content hash) |
+| `kanji_nexus_gdrive_sync` | `{ progress, decks, settings }`: what Drive sync carries besides the maps (this device) |
 | `kanji_nexus_gdrive_token` | current Google access token (expires in about an hour) |
 | `kanji_nexus_unsaved` | a map whose save was still in progress when a page closed; replayed into IndexedDB on the next load, then removed |
 | `kanji_nexus_data_v2` | 0.6.0–0.6.2 data; read once to migrate into a map and never written |

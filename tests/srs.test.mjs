@@ -3,7 +3,7 @@ import './dom-stub.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  freshRecord, nextSm2, mergeSrs, newerRecord, srsKey, remapSrs, loadSrs, saveSrs, loadDrillSettings, saveDrillSettings, isNew, dayOf, dayStart, DAY_START_HOUR, doneToday, cleanSettings, planToday, forecast, DRILL_DEFAULTS,
+  freshRecord, nextSm2, mergeSrs, newerRecord, srsKey, remapSrs, loadSrs, saveSrs, resetSrs, loadSrsMeta, onSrsChange, onDrillDataChange, notifyDrillData, loadDrillSettings, saveDrillSettings, loadSettingsRecord, isNew, dayOf, dayStart, DAY_START_HOUR, doneToday, cleanSettings, planToday, forecast, DRILL_DEFAULTS, todayProgress, forecastSummary,
 } from '../site/js/core/srs.js';
 
 const DAY = 86_400_000;
@@ -31,6 +31,11 @@ test('merging keeps the later review of each card, and a reset drops older ones'
   const b = { records: { x: { reps: 2, interval: 6, at: 20 } }, resetAt: 5 };
   assert.deepEqual(mergeSrs(a, b), { records: { x: { reps: 2, interval: 6, at: 20 } }, resetAt: 5 });
   assert.equal(newerRecord(null, a.records.y), a.records.y);
+  // The later review wins but keeps the earlier start, so "started today" stays right.
+  assert.deepEqual(newerRecord({ reps: 1, at: 10, intro: 10 }, { reps: 2, at: 20 }), { reps: 2, at: 20, intro: 10 });
+  assert.deepEqual(newerRecord({ reps: 1, at: 10, intro: 5 }, { reps: 2, at: 20, intro: 8 }), { reps: 2, at: 20, intro: 5 });
+  const same = { reps: 2, at: 20, intro: 8 };
+  assert.equal(newerRecord({ reps: 1, at: 10 }, same), same); // nothing to add: the same record
 });
 
 // A fixed "now": 2026-12-08 15:00 local time, and helpers for times around it.
@@ -157,4 +162,67 @@ test('renaming a word moves both directions\' progress; settings are saved check
   assert.deepEqual(saveDrillSettings({ newPerDay: 15 }), { ...DRILL_DEFAULTS, newPerDay: 15 });
   assert.deepEqual(saveDrillSettings({ reviewCap: 200 }), { ...DRILL_DEFAULTS, newPerDay: 15, reviewCap: 200 });
   assert.equal(loadDrillSettings().reviewCap, 200);
+  // Each change is stamped, for Drive sync (sync passes the record's own time).
+  saveDrillSettings({ newPerDay: 12 }, { updatedAt: 777 });
+  assert.deepEqual(loadSettingsRecord(), { ...DRILL_DEFAULTS, newPerDay: 12, reviewCap: 200, updatedAt: 777 });
+  assert.ok(saveDrillSettings({}) && loadSettingsRecord().updatedAt > 777);
+  localStorage.setItem('kanji_nexus_drill_settings', '{"newPerDay":5}'); // saved before 0.8.1
+  assert.deepEqual(loadSettingsRecord(), { ...DRILL_DEFAULTS, newPerDay: 5, updatedAt: 0 });
+  localStorage.setItem('kanji_nexus_drill_settings', '{broken');
+  assert.deepEqual(loadSettingsRecord(), { ...DRILL_DEFAULTS, updatedAt: 0 });
+  localStorage.removeItem('kanji_nexus_drill_settings');
+});
+
+test("today's progress: what's done today in every deck, and what this deck's plan holds", () => {
+  const plan = { done: { started: 3, reviewed: 5 }, reviews: ['a', 'b'], fresh: Array(12).fill('n') };
+  assert.deepEqual(todayProgress(plan), { done: 8, left: 14, total: 22 });
+  assert.deepEqual(todayProgress({ done: { started: 0, reviewed: 0 }, reviews: [], fresh: [] }), { done: 0, left: 0, total: 0 });
+  // From a real plan: one card started today, nine new ones left.
+  const records = { 'k:0': { reps: 1, interval: 1, due: at(9), intro: at(8, 9), at: at(8, 9) } };
+  assert.deepEqual(todayProgress(planToday({ keys: deck(20), records, now: NOW })), { done: 1, left: 9, total: 10 });
+});
+
+test("the forecast's busiest day and average", () => {
+  const perDay = [0, 4, 9, 9, 3].map((reviews) => ({ reviews, fresh: 0 }));
+  assert.deepEqual(forecastSummary({ perDay }), { peak: 9, peakDay: 2, average: 5 });
+  assert.deepEqual(forecastSummary({ perDay: [] }), { peak: 0, peakDay: 0, average: 0 });
+  const f = forecast({ keys: deck(650), records: {}, newPerDay: 10, now: NOW });
+  const sum = forecastSummary(f);
+  assert.equal(sum.peak, Math.max(...f.perDay.map((d) => d.reviews)));
+  assert.equal(f.perDay[sum.peakDay].reviews, sum.peak);
+});
+
+test('a reset empties progress, remembers when, and tells listeners; bad storage reads as empty', () => {
+  const real = globalThis.window;
+  const target = new EventTarget();
+  globalThis.window = target;
+  try {
+    const heard = [];
+    onSrsChange((detail) => heard.push(detail.source));
+    saveSrs({ 'k:構': { reps: 1 } }, { source: 'drill' });
+    resetSrs();
+    target.dispatchEvent(Object.assign(new Event('storage'), { key: 'kanji_nexus_srs_v1' }));
+    target.dispatchEvent(Object.assign(new Event('storage'), { key: 'something_else' }));
+    assert.deepEqual(heard, ['drill', 'reset', 'other-tab']);
+    assert.deepEqual(loadSrs(), {});
+    assert.ok(loadSrsMeta().resetAt > 0);
+    // The drill's other data (decks, settings, day log): what changed and where from.
+    const data = [];
+    onDrillDataChange((d) => data.push(`${d.what}/${d.source}`));
+    saveDrillSettings({ newPerDay: 8 }, { source: 'sync' });
+    notifyDrillData('decks');
+    target.dispatchEvent(Object.assign(new Event('storage'), { key: 'kanji_nexus_drill_days' }));
+    target.dispatchEvent(Object.assign(new Event('storage'), { key: 'kanji_nexus_drill_decks_removed' }));
+    target.dispatchEvent(Object.assign(new Event('storage'), { key: 'kanji_nexus_srs_v1' }));
+    assert.deepEqual(data, ['settings/sync', 'decks/other', 'days/other-tab', 'decks/other-tab']);
+  } finally {
+    globalThis.window = real;
+  }
+  localStorage.setItem('kanji_nexus_srs_v1', '{broken');
+  localStorage.setItem('kanji_nexus_srs_meta', '{broken');
+  localStorage.setItem('kanji_nexus_drill_settings', '{broken');
+  assert.deepEqual(loadSrs(), {});
+  assert.deepEqual(loadSrsMeta(), { resetAt: 0 });
+  assert.deepEqual(loadDrillSettings(), DRILL_DEFAULTS);
+  for (const k of ['kanji_nexus_srs_v1', 'kanji_nexus_srs_meta', 'kanji_nexus_drill_settings']) localStorage.removeItem(k);
 });

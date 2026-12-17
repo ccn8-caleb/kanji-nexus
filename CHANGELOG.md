@@ -7,6 +7,134 @@ deploy also carries a build id (commit hash), shown next to the version in the a
 **Numbering (from 0.6.0):** every release bumps the patch number (0.6.1, 0.6.2, …,
 0.6.15 is fine). The minor number only moves for a milestone called out on purpose.
 
+## [0.8.4] — 2026-12-16 — Every reading for new kanji
+
+### Added
+
+- **New kanji get every reading KANJIDIC2 lists.** A kanji that comes in with no readings (added by hand, created with a word, imported from Anki into a new or the open map, made by the clean-up from a one-kanji word) is filled with all of KANJIDIC2's on and kun readings, as part of the edit that added it, so one Undo takes both back. Readings you typed or your deck brought are never replaced. Adding never waits: without the kanji data the kanji stays empty for the clean-up.
+- **The map's kanji panel offers KANJIDIC2's readings** a kanji doesn't have yet, as chips to add.
+
+### Changed
+
+- **Clean up this map takes kanji readings only from KANJIDIC2.** The guess from the map's words (half of a two-kanji word's reading) is gone from the clean-up and the kanji panel: it was too often wrong.
+
+### Fixed
+
+- **The drill no longer shows a kanji without readings when another map has them.** With all maps in the deck, a kanji in several maps came from the open map even when its copy there was empty; now the first copy with readings wins.
+- **A drill deck over other maps catches up** with edits made to them in another tab when you come back to it.
+
+## [0.8.3] — 2026-12-16 — Kanji readings from KANJIDIC2
+
+### Added
+
+- **Clean up this map suggests KANJIDIC2's readings** for kanji that have none, even when no word in the map uses the kanji. They're ticked to apply. Where the map's words also suggest readings (a guess, as before, and not ticked), each kanji offers both and you pick one.
+- **The kanji data carries KANJIDIC2's on and kun readings** (`o` and `k` in each kanji's details), built at deploy time with the rest of the kanji breakdown. The detail files grow by about 60%; the app still only fetches the ones it needs.
+
+### Changed
+
+- **The clean-up says what it couldn't check:** when the dictionary or the kanji data isn't installed, and how many words or kanji it couldn't look up because the data couldn't be reached (offline). Before, a word whose lookup failed offline was left out without a word.
+
+## [0.8.2] — 2026-12-16 — A quieter drill
+
+### Changed
+
+- **The card shows only the answer after the reveal:** the kanji or word, its reading and meaning, the tags and the rating buttons. The rest (the 部首 line, notes, examples, Connected Compounds, Constituent Kanji, the dictionary links and **View in Map**) is under **Details**, a window over the card (a bottom sheet on phones). Opening Details never flips or rates the card, and the rating keys wait until it's closed. **D** opens and closes it; Escape closes it too.
+- **The drill's home page leads with today's goal and Start.** The numbers sit on one line under it.
+- **The deck is one line** ("This map · All · Kanji → Reading") with **Change**, which opens every filter, the saved decks and **Practice ahead** in one panel (a bottom sheet on phones).
+- **What's ahead and Settings are folded** until you open them, each with a one-line summary showing. Nothing was removed.
+
+## [0.8.1] — 2026-12-16 — Choose what syncs
+
+### Added
+
+- **Choose what syncs with Google Drive:** while syncing, the 💾 panel lists what syncs besides the maps, chosen on each device: **drill progress and streak days** (on, as before), **saved decks** and **drill settings** (both off until you tick them). Turning one off stops syncing it and deletes nothing, on the device or in Drive.
+- **Saved decks sync** when chosen, merged deck by deck: when both devices changed a deck, the later save wins, and a deleted deck stays deleted unless it was saved again later elsewhere.
+- **Drill settings sync** when chosen (new cards a day, the review cap, the streak line): the later change wins. Left off, each device keeps its own limits.
+- **The streak's day log syncs with progress,** merged as every day either device drilled, so a streak carries across devices.
+
+### Fixed
+
+- Synced progress now carries when each card was first started (and whether it came from Anki), so today's new-card count agrees across devices, as decision 001 intended. Before, a card started on one device could count as reviewed rather than started on the other.
+
+### Notes
+
+- The day log, decks and settings share a new Drive file, `kanji-nexus-drill.json`; the parts a device doesn't sync are left as Drive has them. Decks and settings now record when they last changed (older ones count as changed long ago), and deleted decks are remembered (`kanji_nexus_drill_decks_removed`). The choices are `kanji_nexus_gdrive_sync`.
+- Unit tests cover the choices and every merge (`core/drill-sync.js`, 100% of lines), the decks' and settings' change times, and the progress merge keeping the first start.
+
+## [0.8.0] — 2026-12-16 — The daily drill
+
+The milestone of the SRS drill rework ([decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md)), which names it 0.8.0: daily shares with a schedule per card and direction (0.7.3 and earlier), the drill's home page (0.7.4), decks (0.7.5), component cards (0.7.6), and now feedback about today.
+
+### Added
+
+- **Today's progress in a session:** the session bar shows "8 / 22 today", counting every deck the way the daily limits do. Practice ahead still counts its own cards.
+- **End-of-session summary:** cards, how many were right the first time, Agains, new cards, milestones passed and the streak.
+- **Milestones:** 10, 25, 50, 100… cards started or mastered, and 3, 7, 14, 30… days in a row. Each pops up as it's reached and is listed in the summary.
+- **Day streaks**, shown on the home page by default, with **Show streak** in the settings to hide them. A streak stays alive until the day's cards are done.
+- **A backlog after a break is spread over days:** when reviews pile up while you're away, the home page suggests a review cap that clears them in about five days, set with one tap. With a cap, it says how many reviews wait beyond it and how long they take.
+
+### Notes
+
+- Active days are logged on this device (`kanji_nexus_drill_days`) and also read from your progress records, so a streak built on another device that syncs progress mostly carries over.
+- Unit tests cover streaks, milestones, the summary and the backlog (`core/progress.js`, 100% of lines).
+
+## [0.7.6] — 2026-12-16 — Component cards
+
+The fourth step of the SRS drill rework for 0.8.0 ([decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md)).
+
+### Added
+
+- **Component cards:** each radical or component that two or more kanji in the map share (氵, 門, 日…) is now a card of its own, on its own schedule. The front shows the shape; the back gives its name, meaning, radical number and strokes, the kanji in the map that contain it (tap one for its details) and where to look it up. Pick them alone with the new **Components** deck kind; **All** includes them.
+- **部首 line on kanji cards:** after the reveal, a kanji card shows its radical, with its name, meaning and where it sits in the kanji.
+
+### Notes
+
+- Component cards are drilled Kanji → Reading only (they have no reading to ask for). In a cluster deck, a component card counts when two or more of its kanji are in the cluster; in a component deck, the component's own card is included.
+- Both need the kanji breakdown data (`site/kanji/`); without it the drill works as before, with no component cards and no 部首 line.
+
+## [0.7.5] — 2026-12-16 — Drill decks
+
+The third step of the SRS drill rework for 0.8.0 ([decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md)).
+
+### Added
+
+- **Decks:** saved filters over your cards, never separate progress. On the drill's home page, pick what to drill and **Save as deck**; tap a deck to drill it again, × to delete it. Switching decks never loses or resets progress, and the daily limits stay the same for the whole drill.
+- **New filters:** status (new, due, learning, mastered), a **cluster** (kanji joined by the words they share), and a **component** with its family (the kanji that contain it, such as every kanji with 門, and their words).
+- **Several grammar tags at once:** a card with any of the chosen tags is in the deck.
+
+### Notes
+
+- Decks are kept on this device, like the daily settings. A deck saved with "This map" keeps that map when another one is open.
+- Unit tests cover which cards a deck takes and the saved decks (`core/decks.js`, 100% of lines).
+
+## [0.7.4] — 2026-12-16 — Drill home page
+
+The second step of the SRS drill rework for 0.8.0 ([decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md)).
+
+### Added
+
+- **The drill opens on a home page:** today's goal (the reviews and new cards still to do), a **Start** or **Resume** button, today's progress ("8 / 22 today", counting every deck), the deck's filters and the daily settings. **Home** in a session goes back to it and keeps the session.
+- **What's ahead:** for the deck you've chosen, the day every card will have been started at your **New / day**, and the reviews expected on each of the next 30 days if they go well, as a chart (hover a bar for its day) or a table.
+
+### Changed
+
+- **New / day** and **Review cap / day** moved from the filters to the home page's settings.
+- **Back to drill** on the map goes straight back to the card you left, not the home page.
+
+### Notes
+
+- Unit tests cover today's progress, the forecast's summary and the progress store's reset and change notifications (`core/srs.js` 99% of lines, was 93%).
+
+## [0.7.3] — 2026-12-16 — Anki readings and more tests
+
+### Fixed
+
+- **Anki import: a word field with furigana and a second spelling** (見[み]る、観る) now gets the reading of the first spelling (みる). It used to take the kana of both (みるる).
+
+### Notes
+
+- Unit tests now cover the Anki parser from text exports to the doc, example sentences, the graph's clusters, kanji edits, link types, reading suggestions and the v1 migration: line coverage of the tested modules is 95% (was 67%). The Go tool gains tests for reading, writing, linting and pruning the data (52% of statements, was 23%).
+
 ## [0.7.2] — 2026-12-08 — Drill in daily shares
 
 The first step of the SRS drill rework for 0.8.0 ([decision 001](docs/decisions/001-drill-in-daily-shares-with-a-schedule-per-card-and-direction.md)).

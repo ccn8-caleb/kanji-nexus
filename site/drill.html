@@ -36,52 +36,149 @@
   </header>
 
   <main class="container">
-    <section class="status-grid" id="srs-status-grid"></section>
-
-    <details class="controls-card" id="drill-controls">
-      <summary class="controls-summary"><span id="controls-summary-text"></span><span class="controls-chevron" data-icon="chevronDown"></span></summary>
-      <div class="controls-body">
-      <div class="controls-row">
-        <div class="seg-group" data-tip-ja="同じ語は複数のマップにあっても1枚のカード" data-tip-en="A word in several maps is still one card">
-          <button type="button" class="seg-btn" data-scope="map" data-ja="このマップ" data-en="This map">このマップ</button>
-          <button type="button" class="seg-btn" data-scope="all" data-ja="全マップ" data-en="All maps">全マップ</button>
+    <!-- Home: today's goal and Start/Resume first, then a line of numbers, the deck in one line
+         (Change opens the filters), and What's ahead and the settings, folded. -->
+    <div id="drill-home" class="drill-view">
+      <section class="goal-card" id="goal-card">
+        <div class="goal-head">
+          <div class="goal-text">
+            <h1 class="goal-title" data-ja="今日の目標" data-en="Today's goal">今日の目標</h1>
+            <p class="goal-line" id="goal-line"></p>
+            <p class="goal-streak" id="streak-line" hidden></p>
+          </div>
+          <div class="goal-actions">
+            <button type="button" id="btn-start-session" class="primary-pill-btn goal-start"></button>
+          </div>
         </div>
-        <div class="seg-group">
-          <button type="button" class="seg-btn" data-deck-type="all" data-ja="すべて" data-en="All">すべて</button>
-          <button type="button" class="seg-btn" data-deck-type="word" data-ja="熟語・語彙" data-en="Compounds">熟語・語彙</button>
-          <button type="button" class="seg-btn" data-deck-type="kanji" data-ja="親漢字" data-en="Primary Kanji">親漢字</button>
+        <div class="progress-wrap">
+          <div class="progress-track"><div class="progress-fill" id="today-progress-fill"></div></div>
+          <span class="progress-text" id="today-progress-text"></span>
         </div>
-        <div class="seg-group">
-          <button type="button" class="seg-btn" data-dir="kanji-to-reading" data-ja="漢字 → 読み" data-en="Kanji → Reading">漢字 → 読み</button>
-          <button type="button" class="seg-btn" data-dir="reading-to-kanji" data-ja="読み → 漢字" data-en="Reading → Kanji">読み → 漢字</button>
+        <div class="backlog-note" id="backlog-note" hidden></div>
+      </section>
+
+      <section class="stat-line" id="srs-status-grid"></section>
+
+      <!-- The deck in one line; Change opens every filter (a bottom sheet on phones). -->
+      <section class="home-card deck-card" id="drill-controls">
+        <div class="deck-row">
+          <span class="card-heading deck-row-label" data-ja="デッキ" data-en="Deck">デッキ</span>
+          <span class="deck-row-text" id="controls-summary-text"></span>
+          <button type="button" class="tb-btn" id="btn-change-deck" data-ja="変更" data-en="Change">変更</button>
         </div>
-        <button type="button" id="btn-toggle-cram" class="tb-btn" data-tip-ja="今日の分を超えて、期限前のカードや新しいカードも練習" data-tip-en="Go beyond today's cards: cards not due yet and new ones"></button>
+      </section>
+
+      <div class="modal-backdrop deck-panel" id="deck-panel">
+        <div class="modal-card wide" role="dialog" aria-modal="true" aria-labelledby="deck-panel-title">
+          <div class="modal-title">
+            <span id="deck-panel-title" data-ja="デッキを選ぶ" data-en="Choose the deck">デッキを選ぶ</span>
+            <button type="button" class="icon-btn small" data-close-modal="deck-panel" aria-label="Close"><span data-icon="close"></span></button>
+          </div>
+        <div class="controls-body">
+        <div class="deck-list" id="deck-list"></div>
+        <div class="controls-row">
+          <div class="seg-group" data-tip-ja="同じ語は複数のマップにあっても1枚のカード" data-tip-en="A word in several maps is still one card">
+            <button type="button" class="seg-btn" data-scope="map" data-ja="このマップ" data-en="This map">このマップ</button>
+            <button type="button" class="seg-btn" data-scope="all" data-ja="全マップ" data-en="All maps">全マップ</button>
+          </div>
+          <div class="seg-group">
+            <button type="button" class="seg-btn" data-deck-type="all" data-ja="すべて" data-en="All">すべて</button>
+            <button type="button" class="seg-btn" data-deck-type="word" data-ja="熟語・語彙" data-en="Compounds">熟語・語彙</button>
+            <button type="button" class="seg-btn" data-deck-type="kanji" data-ja="親漢字" data-en="Primary Kanji">親漢字</button>
+            <button type="button" class="seg-btn" data-deck-type="component" data-ja="部品" data-en="Components">部品</button>
+          </div>
+          <div class="seg-group">
+            <button type="button" class="seg-btn" data-dir="kanji-to-reading" data-ja="漢字 → 読み" data-en="Kanji → Reading">漢字 → 読み</button>
+            <button type="button" class="seg-btn" data-dir="reading-to-kanji" data-ja="読み → 漢字" data-en="Reading → Kanji">読み → 漢字</button>
+          </div>
+        </div>
+        <div class="controls-row filter-row">
+          <div class="seg-group" data-tip-ja="このデッキの向きでの学習状況" data-tip-en="How far along each card is, in this deck's direction">
+            <button type="button" class="seg-btn" data-status="all" data-ja="すべて" data-en="Any status">すべて</button>
+            <button type="button" class="seg-btn" data-status="new" data-ja="未学習" data-en="New">未学習</button>
+            <button type="button" class="seg-btn" data-status="due" data-ja="期限" data-en="Due">期限</button>
+            <button type="button" class="seg-btn" data-status="learning" data-ja="学習中" data-en="Learning">学習中</button>
+            <button type="button" class="seg-btn" data-status="mastered" data-ja="定着" data-en="Mastered">定着</button>
+          </div>
+          <label class="select-field" data-tip-ja="共有する熟語でつながった漢字のまとまり" data-tip-en="Kanji joined by the words they share">
+            <span data-ja="クラスター" data-en="Cluster">クラスター</span>
+            <select id="filter-cluster"></select>
+          </label>
+          <label class="select-field" id="component-field" hidden data-tip-ja="この部品を含む漢字と、その漢字の熟語" data-tip-en="The kanji with this component, and their words">
+            <span data-ja="部品" data-en="Component">部品</span>
+            <select id="filter-component"></select>
+          </label>
+        </div>
+        <div class="tag-filter-row" id="drill-tag-pills"></div>
+        <div class="deck-panel-foot">
+          <button type="button" id="btn-toggle-cram" class="tb-btn" data-tip-ja="今日の分を超えて、期限前のカードや新しいカードも練習" data-tip-en="Go beyond today's cards: cards not due yet and new ones"></button>
+          <button type="button" class="tb-btn primary" data-close-modal="deck-panel" data-ja="完了" data-en="Done">完了</button>
+        </div>
+        </div>
+        </div>
       </div>
 
-      <div class="controls-row daily-row">
-        <label class="daily-field" data-tip-ja="1日に始める新しいカードの数（このデバイスの設定）" data-tip-en="New cards to start each day (this device)">
-          <span data-ja="新規 / 日" data-en="New / day">新規 / 日</span>
-          <input type="number" id="set-new-per-day" min="0" max="100" step="1" inputmode="numeric">
-        </label>
-        <label class="daily-field" data-tip-ja="1日の復習の上限。空欄なら上限なし（このデバイスの設定）" data-tip-en="Most reviews a day; empty for no cap (this device)">
-          <span data-ja="復習の上限 / 日" data-en="Review cap / day">復習の上限 / 日</span>
-          <input type="number" id="set-review-cap" min="1" max="999" step="1" inputmode="numeric">
-        </label>
-      </div>
+      <details class="home-card forecast-card" id="forecast-card">
+        <summary class="fold-summary">
+          <span class="fold-text">
+            <span class="card-heading" data-ja="これから" data-en="What's ahead">これから</span>
+            <span class="forecast-line" id="forecast-started"></span>
+          </span>
+          <span class="controls-chevron" data-icon="chevronDown"></span>
+        </summary>
+        <div class="forecast-chart" id="forecast-chart"></div>
+        <p class="forecast-note" id="forecast-note"></p>
+      </details>
 
-      <div class="tag-filter-row" id="drill-tag-pills"></div>
-      </div>
-    </details>
+      <details class="home-card settings-card" id="drill-settings">
+        <summary class="fold-summary">
+          <span class="fold-text">
+            <span class="card-heading" data-ja="設定" data-en="Settings">設定</span>
+            <span class="forecast-line" id="settings-summary"></span>
+          </span>
+          <span class="controls-chevron" data-icon="chevronDown"></span>
+        </summary>
+        <div class="controls-row daily-row">
+          <label class="daily-field" data-tip-ja="1日に始める新しいカードの数" data-tip-en="New cards to start each day">
+            <span data-ja="新規 / 日" data-en="New / day">新規 / 日</span>
+            <input type="number" id="set-new-per-day" min="0" max="100" step="1" inputmode="numeric">
+          </label>
+          <label class="daily-field" data-tip-ja="1日の復習の上限。空欄なら上限なし" data-tip-en="Most reviews a day; empty for no cap">
+            <span data-ja="復習の上限 / 日" data-en="Review cap / day">復習の上限 / 日</span>
+            <input type="number" id="set-review-cap" min="1" max="999" step="1" inputmode="numeric">
+          </label>
+          <label class="daily-field check-field" data-tip-ja="今日の目標と完了画面に連続日数を表示する" data-tip-en="Show how many days in a row you've drilled">
+            <input type="checkbox" id="set-show-streak">
+            <span data-ja="連続日数を表示" data-en="Show streak">連続日数を表示</span>
+          </label>
+        </div>
+      </details>
+    </div>
 
-    <section class="progress-card">
-      <div class="progress-wrap">
-        <div class="progress-track"><div class="progress-fill" id="session-progress-fill"></div></div>
-        <span class="progress-text" id="session-progress-text"></span>
-        <button type="button" id="btn-restart-session" class="restart-btn" hidden data-tip-ja="このセッションを最初からやり直す（学習履歴はそのまま）" data-tip-en="Start this session over (progress is kept)"><span data-icon="sync"></span><span data-ja="最初から" data-en="Restart">最初から</span></button>
-      </div>
-    </section>
+    <!-- Session: one card at a time. -->
+    <div id="drill-session" class="drill-view" hidden>
+      <section class="progress-card session-bar">
+        <div class="progress-wrap">
+          <button type="button" id="btn-drill-home" class="restart-btn home-btn" data-tip-ja="ホームに戻る（セッションは保存されます）" data-tip-en="Back to the drill's home (the session is kept)"><span data-icon="drill"></span><span data-ja="ホーム" data-en="Home">ホーム</span></button>
+          <div class="progress-track"><div class="progress-fill" id="session-progress-fill"></div></div>
+          <span class="progress-text" id="session-progress-text"></span>
+          <button type="button" id="btn-restart-session" class="restart-btn" hidden data-tip-ja="このセッションを最初からやり直す（学習履歴はそのまま）" data-tip-en="Start this session over (progress is kept)"><span data-icon="sync"></span><span data-ja="最初から" data-en="Restart">最初から</span></button>
+        </div>
+      </section>
 
-    <section id="card-stage"></section>
+      <section id="card-stage"></section>
+
+      <!-- A revealed card's details: everything beyond the answer (a bottom sheet on phones). -->
+      <div class="modal-backdrop card-details" id="card-details">
+        <div class="modal-card wide" role="dialog" aria-modal="true" aria-labelledby="card-details-title">
+          <div class="modal-title">
+            <span id="card-details-title"></span>
+            <button type="button" class="icon-btn small" data-close-modal="card-details" aria-label="Close"><span data-icon="close"></span></button>
+          </div>
+          <div class="cd-body" id="card-details-body"></div>
+        </div>
+      </div>
+    </div>
   </main>
 
 </body>

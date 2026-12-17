@@ -15,52 +15,275 @@ body {
   gap: 16px;
 }
 
-/* ================= SRS STATUS STRIP ================= */
-.status-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+/* ================= HOME PAGE ================= */
+.drill-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.drill-view[hidden] {
+  display: none;
 }
 
-@media (max-width: 640px) {
-  .status-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-.stat-box {
+.goal-card,
+.home-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
-  padding: 11px 14px;
+  border-radius: 14px;
+  padding: 14px 16px;
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 10px;
 }
 
-.stat-label {
-  font-size: 11px;
-  font-weight: 700;
+.goal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.goal-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.goal-line {
+  margin: 2px 0 0;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
-.stat-num {
-  font-size: 22px;
+.goal-streak {
+  margin: 4px 0 0;
+  font-size: 13px;
   font-weight: 800;
-  line-height: 1.15;
+  color: var(--accent-amber);
+}
+
+/* Reviews piled up: how long they take at the cap, or a cap to spread them over days. */
+.backlog-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  font-size: 13px;
+}
+
+.goal-start {
+  min-height: 42px;
+  padding: 10px 20px;
+  font-size: 14px;
+}
+
+.card-heading {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+
+/* Forecast: reviews a day for 30 days, one bar a day (one series, one hue). */
+.forecast-line,
+.forecast-note {
+  margin: 0;
+  font-size: 13px;
+}
+.forecast-note {
+  color: var(--text-muted);
+}
+.fc-plot {
+  position: relative;
+  padding-left: 30px;
+}
+.fc-max {
+  position: absolute;
+  left: 0;
+  top: -2px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.fc-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 96px;
+  border-bottom: 1px solid var(--border-color);
+}
+.fc-bar {
+  flex: 1;
+  min-width: 0;
+  height: var(--h);
+  min-height: 1px;
+  background: var(--accent-primary);
+  opacity: 0.75;
+  border-radius: 4px 4px 0 0;
+}
+.fc-bar.today,
+.fc-bar:hover {
+  opacity: 1;
+}
+.fc-axis {
+  position: relative;
+  height: 14px;
+  margin-left: 30px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+.fc-axis span {
+  position: absolute;
+  left: var(--at);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.fc-axis span:first-child {
+  transform: none;
+}
+.fc-axis span:last-child {
+  transform: translateX(-100%);
+}
+.fc-table summary {
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.fc-table table {
+  margin-top: 6px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.fc-table th,
+.fc-table td {
+  padding: 2px 12px 2px 0;
+  text-align: right;
+}
+.fc-table th:first-child,
+.fc-table td:first-child {
+  text-align: left;
+}
+
+.session-bar .home-btn {
+  font-size: 12px;
+}
+
+/* ================= TODAY'S NUMBERS (one line) ================= */
+.stat-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  padding: 0 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.stat-item {
+  white-space: nowrap;
+}
+.stat-num {
+  font-weight: 800;
+  font-size: 15px;
+  margin-right: 3px;
 }
 
 /* ================= DECK CONTROLS ================= */
-.controls-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  padding: 12px 14px;
-  box-shadow: var(--shadow-sm);
+/* The deck in one line, with Change (the filters open in #deck-panel). */
+.deck-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.deck-row-label {
+  flex: none;
+}
+.deck-row-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deck-panel .modal-card {
+  max-width: 760px;
+}
+.deck-panel-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* What's ahead and the settings: folded, with a one-line summary. */
+.fold-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  list-style: none;
+  cursor: pointer;
+}
+.fold-summary::-webkit-details-marker {
+  display: none;
+}
+.fold-text {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 2px;
+  min-width: 0;
+}
+details[open] > .fold-summary .controls-chevron {
+  transform: rotate(180deg);
+}
+details.home-card:not([open]) {
+  gap: 0;
+}
+.settings-card .forecast-line {
+  color: var(--text-muted);
+}
+
+/* A revealed card's details (#card-details): the boxes that used to sit under the answer. */
+.card-details .modal-card {
+  max-width: 720px;
+}
+.cd-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cd-body .answer-radical,
+.cd-body .answer-note {
+  text-align: left;
+}
+.cd-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.details-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-elevated);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.details-btn .icon {
+  width: 14px;
+  height: 14px;
 }
 
 .controls-row {
@@ -83,6 +306,11 @@ body {
   font-size: 12px;
   font-weight: 700;
   color: var(--text-muted);
+}
+
+.daily-field.check-field input {
+  width: auto;
+  accent-color: var(--accent-primary);
 }
 
 .daily-field input {
@@ -154,6 +382,91 @@ body {
   background: var(--accent-primary);
   border-color: var(--accent-primary);
   color: #ffffff;
+}
+
+/* Saved decks and the extra filters */
+.deck-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.deck-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+.deck-chip.active {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary);
+}
+.deck-chip.active button {
+  color: #ffffff;
+}
+.deck-chip button {
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+  cursor: pointer;
+}
+.deck-chip-name {
+  padding: 4px 4px 4px 11px;
+}
+.deck-chip-del {
+  display: inline-flex;
+  padding: 4px 8px 4px 4px;
+  opacity: 0.7;
+}
+.deck-chip-del:hover {
+  opacity: 1;
+}
+.deck-chip-del .icon,
+.deck-save .icon {
+  width: 13px;
+  height: 13px;
+}
+.deck-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+.filter-row {
+  justify-content: flex-start;
+}
+.select-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  min-width: 0;
+}
+.select-field[hidden] {
+  display: none;
+}
+.select-field select {
+  max-width: 260px;
+  padding: 4px 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: var(--bg-elevated);
+  color: var(--text-main);
+  font: inherit;
+  font-weight: 600;
+}
+@media (max-width: 699px) {
+  .select-field select {
+    font-size: 16px; /* stops iOS zooming into the field */
+    max-width: 62vw;
+  }
 }
 
 /* ================= PROGRESS BAR ================= */
@@ -232,6 +545,24 @@ body {
 .type-badge.secondary {
   background: rgba(16, 185, 129, 0.12);
   color: var(--accent-secondary);
+}
+
+.type-badge.component {
+  background: rgba(139, 92, 246, 0.12);
+  color: var(--accent-purple);
+}
+
+/* The 部首 line on a kanji card's back, and a component card's radical number and strokes. */
+.answer-radical {
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.answer-radical-shape {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-main);
 }
 
 .srs-state-badge {
@@ -519,6 +850,69 @@ body {
   max-width: 440px;
 }
 
+/* End-of-session summary */
+.session-summary {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.summary-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+}
+
+.summary-num {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.summary-label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.summary-milestones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-secondary);
+}
+
+.summary-milestones .icon {
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+
+.summary-streak {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent-amber);
+}
+
 .done-actions {
   display: flex;
   gap: 8px;
@@ -550,10 +944,7 @@ body {
   justify-content: center;
 }
 
-/* ================= COLLAPSIBLE CONTROLS ================= */
-.controls-summary {
-  display: none;
-}
+/* The deck's filters, in #deck-panel */
 .controls-body {
   display: flex;
   flex-direction: column;
@@ -573,49 +964,13 @@ body {
     gap: 10px;
   }
 
-  /* Four small counters in one row instead of a 2×2 block. */
-  .status-grid {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
+  .stat-line {
+    gap: 2px 12px;
+    font-size: 12px;
   }
-  .stat-box {
-    padding: 6px 8px;
-    border-radius: 10px;
-  }
-  .stat-label {
-    font-size: 9.5px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .stat-num {
-    font-size: 18px;
-  }
-
-  .controls-card {
-    padding: 0;
-    gap: 0;
-  }
-  .controls-summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 14px;
-    font-size: 13px;
-    font-weight: 700;
-    list-style: none;
-    cursor: pointer;
-  }
-  .controls-summary::-webkit-details-marker {
-    display: none;
-  }
-  .controls-card[open] .controls-chevron {
-    transform: rotate(180deg);
-  }
-  .controls-body {
-    padding: 4px 12px 12px;
+  .deck-panel-foot .tb-btn,
+  .details-btn {
+    min-height: 38px;
   }
   .seg-btn {
     min-height: 38px;

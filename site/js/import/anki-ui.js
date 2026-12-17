@@ -14,6 +14,7 @@ import { icon } from '../c8/web-core/icons.js';
 import { toast, openModal, closeModal } from '../c8/web-core/ui.js';
 import { BUILD } from '../core/version.js';
 import { emptyDoc } from '../core/schema.js';
+import { fillEmptyKanji } from '../core/kanji-fill.js';
 import { loadSrs, saveSrs, moreAdvanced } from '../core/srs.js';
 import { lookup, pickEntry, meaningText, tagsFor } from '../c8/japanese/dict.js';
 import { tidyAsync } from '../pages/map/layout.js';
@@ -312,6 +313,10 @@ async function runImport() {
     }
 
     if (doc) {
+      // A new map isn't the open one yet, so its kanji get KANJIDIC2's readings here (the
+      // open map's new kanji get them from core/kanji-fill.js's watcher).
+      setStatus(t('漢字の読みを補っています…', 'Adding kanji readings…'));
+      await fillEmptyKanji(doc);
       setStatus(t('配置を整えています…', 'Laying out the map…'));
       await pause();
       await tidyAsync(doc);

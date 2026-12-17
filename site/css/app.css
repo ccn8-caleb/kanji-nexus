@@ -405,3 +405,25 @@
     min-height: 36px;
   }
 }
+
+/* Data panel: what syncs with Google Drive (sync/google-drive) */
+.sync-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sync-part {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.sync-part input {
+  margin-top: 2px;
+  accent-color: var(--accent-primary);
+}
+.sync-part input:disabled {
+  cursor: default;
+}

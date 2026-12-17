@@ -8,6 +8,7 @@ import { escapeHtml, labelOf } from '../c8/web-core/util.js';
 import { icon } from '../c8/web-core/icons.js';
 import { toast, openModal, closeModal } from '../c8/web-core/ui.js';
 import { lookup, meaningText, tagsFor } from '../c8/japanese/dict.js';
+import { loadBasics, loadDetail } from '../core/kanji-info.js';
 import { scan, apply } from './scan.js';
 
 const ID = 'cleanup-dialog';
@@ -33,7 +34,7 @@ const GROUPS = [
     on: true,
     title: () => t('カタカナ読みの一字の語', 'One kanji read in katakana'),
     note: () => t('漢字の音読みにまとめます（語のノードは削除）。', "Merged into the kanji as its on'yomi; the word node is removed."),
-    row: (it) => `<span class="jp">${escapeHtml(it.ch)}</span> <span class="muted">${escapeHtml(it.on)}</span> → ${t(`漢字「${escapeHtml(it.ch)}」の音読み`, `on'yomi of ${escapeHtml(it.ch)}`)}${it.exists ? '' : t('（漢字を作成）', ' (kanji created)')}`,
+    row: (it) => `<span class="jp">${escapeHtml(it.ch)}</span> <span class="muted">${escapeHtml(it.on)}</span> → ${t(`漢字「${escapeHtml(it.ch)}」の音読み`, `on'yomi of ${escapeHtml(it.ch)}`)}${it.exists ? '' : t('（漢字を作成）', ' (kanji created)')}${it.readings ? t('、KANJIDIC2 の読みも', ", with KANJIDIC2's readings") : ''}`,
   },
   {
     id: 'readings',
@@ -59,10 +60,10 @@ const GROUPS = [
   },
   {
     id: 'kanjiReadings',
-    on: false, // guesses: opt in
-    title: () => t('読みのない漢字（語の読みから推定）', 'Kanji without readings (guessed from their words)'),
-    note: () => t('語の読みからの推定です。確認してから選んでください。', "Guessed from the words' readings — check before applying."),
-    row: (it) => `<span class="jp">${escapeHtml(it.ch)}</span> → ${[it.on.join('・'), it.kun.join('・')].filter(Boolean).map(escapeHtml).join(' ／ ')}`,
+    on: true,
+    title: () => t('読みのない漢字（KANJIDIC2 から）', 'Kanji without readings (from KANJIDIC2)'),
+    note: () => t('KANJIDIC2 にある音読み・訓読みをすべて入れます。', 'Every on and kun reading KANJIDIC2 lists is added.'),
+    row: (it) => `<span class="jp">${escapeHtml(it.ch)}</span> → <span class="jp">${[it.on.join('・'), it.kun.join('・')].filter(Boolean).map(escapeHtml).join(' ／ ')}</span>`,
   },
 ];
 
@@ -80,10 +81,15 @@ export async function openCleanup() {
   render(t('確認しています…', 'Checking the map…'));
   openModal(ID);
   try {
+    // KANJIDIC2's readings come with the kanji breakdown data: none when it isn't
+    // installed; when it can't be reached (offline), each kanji counts as unchecked.
+    const basics = await loadBasics().catch(() => undefined);
+    const kanjiInfo = basics === null ? null : basics ? loadDetail : () => Promise.reject(new Error('kanji data unreachable'));
     result = await scan(JSON.parse(JSON.stringify(store.doc)), {
       lookup,
       meaningText,
       tagsFor,
+      kanjiInfo,
       onProgress: (i, n) => n && setStatus(t(`辞書で確認中… ${i}/${n}`, `Looking up the dictionary… ${i}/${n}`)),
     });
     selected = new Set(GROUPS.filter((g) => g.on).flatMap((g) => result.groups[g.id].map((it) => it.id)));
@@ -125,13 +131,25 @@ function render(status) {
     .join('');
   const count = selected.size;
   el.innerHTML = `<div class="modal-card wide anki-card">${title}
-    ${result.dictionary ? '' : `<p class="form-status" data-kind="error">${t('辞書を利用できないため、辞書を使う提案は含まれていません。', "The dictionary isn't available, so suggestions that need it are missing.")}</p>`}
+    ${missingHtml()}
     ${total ? body : `<p class="panel-note">${t(`「${escapeHtml(store.currentMap?.name || '')}」に整理が必要な項目はありません。`, `Nothing to clean up in “${escapeHtml(store.currentMap?.name || '')}”.`)}</p>`}
     <div class="modal-actions">
       <button type="button" class="tb-btn" data-close-modal="${ID}">${t('閉じる', 'Close')}</button>
       ${total ? `<button type="button" class="tb-btn primary" data-apply${count ? '' : ' disabled'}>${icon('check')}${t(`${count} 件を適用`, `Apply ${count}`)}</button>` : ''}
     </div></div>`;
   el.querySelectorAll('[data-mixed]').forEach((x) => (x.indeterminate = true));
+}
+
+// What the check couldn't look at, so an empty or short list isn't taken for "nothing to do".
+function missingHtml() {
+  const { dictionary, kanjiData, unchecked } = result;
+  const lines = [
+    !dictionary && t('辞書が入っていないため、語の読み・意味を辞書から補う提案はありません。', "The dictionary isn't installed, so there are no suggestions from it for words' readings and meanings."),
+    dictionary && unchecked.words && t(`${unchecked.words} 語は辞書に接続できず確認できませんでした（オフライン？）。オンラインでもう一度確認してください。`, `${unchecked.words} words couldn't be looked up because the dictionary couldn't be reached (offline?). Run the check again when you're online.`),
+    !kanjiData && t('漢字データが入っていないため、読みのない漢字に KANJIDIC2 の読みを入れる提案はありません。', "The kanji data isn't installed, so there are no KANJIDIC2 readings for kanji without readings."),
+    kanjiData && unchecked.kanji && t(`${unchecked.kanji} 字は漢字データに接続できず、KANJIDIC2 の読みを確認できませんでした（オフライン？）。`, `${unchecked.kanji} kanji couldn't get KANJIDIC2's readings because the kanji data couldn't be reached (offline?).`),
+  ].filter(Boolean);
+  return lines.map((line) => `<p class="form-status" data-kind="error">${line}</p>`).join('');
 }
 
 function onChange(e) {
